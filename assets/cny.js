@@ -19,6 +19,11 @@
     }
     var inFest = force || !!(prev && now.getTime() - prev.getTime() < FESTIVAL_MS);
     if (!inFest) return;   /* 非春节：什么都不做，页面保持原样 */
+    /* SPA 切页重跑时：常驻节点已存在则只补主题类，不重复注入 */
+    if (document.getElementById('cnyMusic')) {
+        document.body.classList.add('cny-mode');
+        return;
+    }
 
     document.body.classList.add('cny-mode');
 
@@ -44,6 +49,7 @@
 
     /* 悬浮音符按钮 */
     var btn = make('button', 'cny-music');
+    btn.id = 'musicBtn';
     btn.type = 'button';
     btn.setAttribute('aria-label', '开关春节音乐');
     btn.innerHTML = '<svg class="cny-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -51,25 +57,8 @@
     document.body.appendChild(btn);
 
     var audio = make('audio');
+    audio.id = 'cnyMusic';
     audio.src = MUSIC_URL; audio.loop = true; audio.preload = 'auto';
     document.body.appendChild(audio);
 
-    var userPaused = false;
-    function play() {
-        var p = audio.play();
-        if (p && p.catch) p.catch(function () { btn.classList.add('idle-hint'); });
-    }
-    audio.addEventListener('play', function () { btn.classList.add('playing'); btn.classList.remove('idle-hint'); });
-    audio.addEventListener('pause', function () { btn.classList.remove('playing'); });
-    btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (audio.paused) play(); else { userPaused = true; audio.pause(); }
-    });
-    function firstInteract(e) {
-        if (e && e.target && e.target.closest && e.target.closest('.cny-music')) return;
-        if (!userPaused && audio.paused) play();
-    }
-    document.addEventListener('pointerdown', firstInteract);
-    document.addEventListener('keydown', firstInteract);
-    play();   /* 默认开启（浏览器拦截时由首次交互兜底） */
 })();

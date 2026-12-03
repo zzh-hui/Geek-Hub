@@ -450,69 +450,31 @@
             var FORCE_FEST = /cnytest=1/.test(location.search); /* 调试用：?cnytest=1 强制进入 */
             var festOn = false;
             var cnyLineSaved = null;
-            var musicEl = $('cnyMusic');
 
             function enterFestival() {
                 document.body.classList.add('cny-mode');
                 $('cnyBanner').hidden = false;
                 $('musicBtn').hidden = false;
                 var line = $('cnyLine');
+                if (!line) return;
                 if (!cnyLineSaved) cnyLineSaved = line.innerHTML;
                 line.innerHTML = '🧨 过年就是这几天！！！';
                 line.style.fontSize = 'clamp(0.95rem, 4vw, 1.3rem)';
                 line.style.color = '#ffd76e';
-                tryPlayMusic();
             }
             function exitFestival() {
                 document.body.classList.remove('cny-mode');
                 $('cnyBanner').hidden = true;
                 $('musicBtn').hidden = true;
-                musicEl.pause();
-                var btn = $('musicBtn');
-                btn.classList.remove('playing', 'idle-hint');
                 if (cnyLineSaved) {
                     var line = $('cnyLine');
+                    if (!line) return;
                     line.innerHTML = cnyLineSaved;
                     line.style.fontSize = '';
                     line.style.color = '';
                     cnyLineSaved = null;
                 }
             }
-            function tryPlayMusic() {
-                var p = musicEl.play();
-                if (p && p.catch) {
-                    p.catch(function () {
-                        /* 浏览器拦截自动播放：音符按钮闪烁提示用户点击 */
-                        $('musicBtn').classList.add('idle-hint');
-                    });
-                }
-            }
-            var userPaused = false;
-            $('musicBtn').addEventListener('click', function () {
-                var btn = $('musicBtn');
-                if (musicEl.paused) {
-                    tryPlayMusic();
-                } else {
-                    userPaused = true;
-                    musicEl.pause();
-                }
-            });
-            /* 音乐默认开启：自动播放被浏览器拦截时，用户首次点击/按键页面任意位置即自动响起 */
-            function firstInteract(ev) {
-                if (ev && ev.target && ev.target.closest && ev.target.closest('#musicBtn')) return;
-                if (!userPaused && musicEl.paused && festOn) tryPlayMusic();
-            }
-            document.addEventListener('pointerdown', firstInteract);
-            document.addEventListener('keydown', firstInteract);
-            musicEl.addEventListener('play', function () {
-                var btn = $('musicBtn');
-                btn.classList.add('playing');
-                btn.classList.remove('idle-hint');
-            });
-            musicEl.addEventListener('pause', function () {
-                $('musicBtn').classList.remove('playing');
-            });
-
             function tickClock() {
                 var now = new Date();
 
@@ -535,8 +497,10 @@
                 var rFirst = 0;
                 while (rFirst < runVals.length - 1 && runVals[rFirst] === 0) rFirst++;
                 runIds.forEach(function (id, i) {
-                    $(id).style.display = (i >= rFirst) ? '' : 'none';
-                    $(id).querySelector('b').textContent = runTexts[i];
+                    var el = $(id);
+                    if (!el) return;   /* SPA 切页后首页节点可能不存在 */
+                    el.style.display = (i >= rFirst) ? '' : 'none';
+                    el.querySelector('b').textContent = runTexts[i];
                 });
 
                 /* 过年倒计时 */
@@ -552,8 +516,10 @@
                 var cFirst = 0;
                 while (cFirst < cnyVals.length - 1 && cnyVals[cFirst] === 0) cFirst++;
                 cnyIds.forEach(function (id, i) {
-                    $(id).style.display = (i >= cFirst) ? '' : 'none';
-                    $(id).querySelector('b').textContent = cnyTexts[i];
+                    var el = $(id);
+                    if (!el) return;
+                    el.style.display = (i >= cFirst) ? '' : 'none';
+                    el.querySelector('b').textContent = cnyTexts[i];
                 });
 
                 /* 过年倒计时进度：上一个过年 → 下一个过年 */
@@ -561,8 +527,8 @@
                 var total = cny.getTime() - prev.getTime();
                 var gone = now.getTime() - prev.getTime();
                 var inFest = FORCE_FEST || (now.getTime() - prev.getTime() < FESTIVAL_MS);
+                if (!$('cnyBar')) return;   /* 已离开首页 */
                 if (inFest) {
-                    /* 春节期间：进度条锁定 100%，倒计时换成过年文案 */
                     if (!festOn) { festOn = true; enterFestival(); }
                     $('cnyBar').style.width = '100%';
                     $('cnyPct').textContent = '100.0';
@@ -657,5 +623,6 @@
             });
         })();
     </script>
+    <script src="assets/app.js"></script>
 </body>
 </html>
