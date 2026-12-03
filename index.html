@@ -94,6 +94,8 @@
         }
 
         /* ===== 春节模式 ===== */
+        /* display:flex 会覆盖浏览器对 [hidden] 的默认 display:none，必须显式兜底 */
+        .cny-music[hidden], .cny-banner[hidden] { display: none !important; }
         body.cny-mode {
             --bg-base: #2a1214;
             --bg-deep: #47181c;
@@ -150,14 +152,17 @@
         body.cny-mode .cny-fu { display: block; animation: cnySway 3.4s ease-in-out infinite; transform-origin: top center; }
         .cny-fu-l { left: 26px; }
         .cny-fu-r { right: 26px; }
+        /* 挂绳：锚在菱形上顶点（外框旋转 45° 后，上顶点=原左上角），反向转 -45° 保持竖直 */
         body.cny-mode .cny-fu::after {
             content: "";
             position: absolute;
-            top: -14px;
-            left: 50%;
+            left: -1px;
+            top: -17px;
             width: 2px;
-            height: 14px;
+            height: 17px;
             background: #ffd76e;
+            transform-origin: bottom center;
+            transform: rotate(-45deg);
         }
         /* 文字相对外框 -45°（回到水平轴）再转 180°（倒福） */
         .cny-fu span { display: block; line-height: 41px; transform: rotate(135deg); }
@@ -220,7 +225,7 @@
             <circle cx="18" cy="16" r="3"></circle>
         </svg>
     </button>
-    <audio id="cnyMusic" src="assets/gongxifacai.mp3" loop preload="none"></audio>
+    <audio id="cnyMusic" src="https://cdn.jsdelivr.net/gh/zzh-hui/Geek-Hub@main/assets/gongxifacai.mp3" loop preload="auto"></audio>
 
     <div class="layout">
 

@@ -1,0 +1,54 @@
+/* Geek-Hub 春节喜庆主题（所有子页面共用，仅春节期间生效） */
+body.cny-mode {
+    --bg-base: #2a1214; --bg-deep: #47181c;
+    --card-bg: rgba(52,22,26,.75); --card-bg-solid: #381a1d;
+    --card-border: rgba(255,195,120,.26); --text-muted: #e6bfa0;
+    --bg: #2a1214; --card: #381a1d; --line: rgba(255,195,120,.26);
+    --txt: #f8e8d0; --muted: #e6bfa0;
+}
+.cny-music[hidden], .cny-banner[hidden] { display: none !important; }
+.cny-banner { position: relative; max-width: 900px; margin: 0 auto; padding: 100px 16px 10px; text-align: center; }
+.cny-banner-title {
+    font-size: clamp(1.15rem,4.2vw,1.7rem); font-weight: 800; color: #ffd76e;
+    text-shadow: 0 0 14px rgba(255,120,40,.55), 0 2px 0 rgba(120,0,0,.6); letter-spacing: 1px;
+}
+.cny-banner-meme { width: clamp(140px,26vw,230px); margin: 10px auto 0; display: block; animation: cnyFloat 2.6s ease-in-out infinite; }
+@keyframes cnyFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+.cny-fu {
+    display: none; position: absolute; top: 22px; z-index: 998;
+    width: 44px; height: 44px; border-radius: 7px;
+    background: linear-gradient(160deg,#c22 0%,#8f0f14 100%);
+    border: 2px solid #ffd76e;
+    box-shadow: 0 4px 16px rgba(0,0,0,.4), inset 0 0 0 3px rgba(255,215,110,.35);
+    color: #ffd76e; font-size: 23px; font-weight: 900;
+    font-family: "Noto Serif SC","STSong","SimSun",serif;
+    text-align: center; user-select: none; pointer-events: none;
+    transform: rotate(45deg);
+}
+body.cny-mode .cny-fu { display: block; animation: cnySway 3.4s ease-in-out infinite; transform-origin: top center; }
+.cny-fu-l { left: 26px; }
+.cny-fu-r { right: 26px; }
+body.cny-mode .cny-fu::after {
+    content: ""; position: absolute; left: -1px; top: -17px;
+    width: 2px; height: 17px; background: #ffd76e;
+    transform-origin: bottom center; transform: rotate(-45deg);
+}
+.cny-fu span { display: block; line-height: 41px; transform: rotate(135deg); }
+@keyframes cnySway { 0%,100%{rotate:-2.5deg} 50%{rotate:2.5deg} }
+.cny-music {
+    position: fixed; top: 72px; right: 12px; z-index: 999;
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1.5px solid rgba(255,215,110,.75);
+    background: rgba(130,16,24,.85); color: #ffd76e;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 14px rgba(0,0,0,.35); transition: transform .2s;
+}
+.cny-music:active { transform: scale(.92); }
+.cny-music .cny-note { width: 21px; height: 21px; }
+.cny-music.playing .cny-note { animation: cnySpin 1.9s linear infinite; }
+@keyframes cnySpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+.cny-music.idle-hint { animation: cnyHint 1.4s ease-in-out infinite; }
+@keyframes cnyHint {
+    0%,100%{box-shadow:0 3px 14px rgba(0,0,0,.35),0 0 0 0 rgba(255,215,110,.65)}
+    50%{box-shadow:0 3px 14px rgba(0,0,0,.35),0 0 0 11px rgba(255,215,110,0)}
+}
