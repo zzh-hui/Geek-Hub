@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>窥镜 PeekScope 安卓隐私透视镜 - Geek-Hub 极客工坊</title>
+
+    <meta name="description" content="窥镜 PeekScope：安卓隐私透视镜。用第三方 App 相同的公开接口，展示设备指纹、传感器、定位、通讯录等 26 项真实信息，附 10 个危险权限滥用案例。未申请 INTERNET 权限，数据不出本机。">
+    <meta name="keywords" content="窥镜,PeekScope,安卓隐私,设备指纹,权限管理,隐私自查,危险权限,开源">
+    <meta name="author" content="Geek-Hub">
+    <link rel="canonical" href="https://geekhub.dpdns.org/peekscope.html">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Geek-Hub | 极客工坊">
+    <meta property="og:title" content="窥镜 PeekScope - 你的手机，别的 App 能看到什么？">
+    <meta property="og:description" content="26 张信息卡 + 10 个滥用案例，把被静默读取的设备信息摊开给你看。无 INTERNET 权限，数据不出本机。">
+    <meta property="og:url" content="https://geekhub.dpdns.org/peekscope.html">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="窥镜 PeekScope - 安卓隐私透视镜">
+    <meta name="twitter:description" content="看看别的 App 到底能从你手机上读到什么。开源免费，无需联网。">
+
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assets/cny.css">
+</head>
+<body>
+    <div class="peek-page">
+        <a href="index.html" class="back-link">← 返回 Geek-Hub</a>
+
+        <header class="peek-head">
+            <span class="peek-icon" aria-hidden="true">🔍</span>
+            <h1>窥镜 PeekScope</h1>
+            <p class="peek-sub">你的手机，别的 App 能看到什么？</p>
+            <p class="peek-meta">原创项目 · 开源免费 · 安卓 8.0+<br>26 张信息卡 · 10 个滥用案例 · 当前版本 v1.0.1</p>
+            <div class="peek-actions">
+                <a href="https://github.com/zzh-hui/PeekScope/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">📥 下载最新版（GitHub）</a>
+                <a href="https://github.com/zzh-hui/PeekScope" class="btn-github" target="_blank" rel="noopener noreferrer">⭐ 查看源码仓库</a>
+            </div>
+            <div class="badge-row">
+                <span class="badge">无 INTERNET 权限</span>
+                <span class="badge">数据不出本机</span>
+                <span class="badge">APK 约 4.5 MB</span>
+                <span class="badge">禁止倒卖</span>
+            </div>
+        </header>
+
+        <!-- 这是什么 -->
+        <section class="card">
+            <h2>🔍 这是什么</h2>
+            <p>
+                窥镜是一款安卓隐私透视工具。它用<strong>和第三方 App 完全相同的公开接口</strong>，把本机那些平时看不见、却在被持续读取的信息原样摊开：设备指纹、传感器清单、精确定位、通讯录、剪贴板……每一条都注明「它为什么重要」。
+            </p>
+            <p>
+                广告商不需要知道你的名字，就能认出你。时区、电量、屏幕参数、传感器型号，每一条看似无害，组合起来却能形成独一无二的<strong>设备指纹</strong>，在网上一路跟随你。窥镜做的事很简单：把这份「别人眼里的你」原样打印出来，让你自己看一眼。
+            </p>
+        </section>
+
+        <!-- 隐私承诺 -->
+        <section class="card">
+            <h2>🔒 隐私承诺：没有联网能力</h2>
+            <p>这不是一句口号，是架构层面的限制：</p>
+            <ul class="check-list">
+                <li><strong>不声明 <code>INTERNET</code> 权限</strong>：安卓系统在底层直接禁止本应用建立任何网络连接，代码里就算写了上传逻辑也无法执行。</li>
+                <li><strong><code>allowBackup="false"</code></strong>：不参与系统云备份，数据不会被同步出设备。</li>
+                <li><strong>零第三方组件</strong>：没有账户体系、没有埋点统计、没有广告 SDK。</li>
+                <li><strong>不落盘</strong>：读取结果只渲染在屏幕上，进程退出即消失。</li>
+            </ul>
+            <p>安装后可自行核验：设置 → 应用 → 窥镜 → 权限，网络相关一栏为空。</p>
+        </section>
+
+        <!-- 四大区块 -->
+        <section class="card">
+            <h2>🧩 四大区块，26 张信息卡</h2>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr>
+                        <th>区块</th>
+                        <th>数量</th>
+                        <th>内容</th>
+                    </tr>
+                    <tr>
+                        <td>被动信号<br><span style="font-size:.8em">无需任何权限</span></td>
+                        <td>12 张</td>
+                        <td>设备标识、系统信息、屏幕、区域语言、电池、存储、传感器、本地网络、剪贴板、开机时长、硬件能力、显示偏好</td>
+                    </tr>
+                    <tr>
+                        <td>需要权限<br><span style="font-size:.8em">授权后读取</span></td>
+                        <td>9 张</td>
+                        <td>精确位置、相机、麦克风、通讯录、短信、通话记录、日历、照片图库、已安装应用</td>
+                    </tr>
+                    <tr>
+                        <td>高级旁路<br><span style="font-size:.8em">公开 API 的隐藏玩法</span></td>
+                        <td>5 张</td>
+                        <td>WebView 指纹、热门 App 探测、标识符持久性、安装来源、时间一致性校验</td>
+                    </tr>
+                    <tr>
+                        <td>危险权限滥用警示</td>
+                        <td>10 例</td>
+                        <td>扫码截帧、静默录音、通讯录上传、无障碍窃密、通知监听验证码、悬浮窗钓鱼等</td>
+                    </tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">
+                前 26 张卡片都是「真读真显示」：点开哪一项，就现场调用对应接口读一次本机数据，不是示例文案。
+            </p>
+        </section>
+
+        <!-- 危险权限 -->
+        <section class="card">
+            <h2>⚠️ 危险权限滥用警示区</h2>
+            <p>申请理由合法 ≠ 使用合法。每个案例按「你以为是 → 实际可能 → 自查方法」三段式呈现，这里摘几条：</p>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr><th>权限</th><th>你以为是</th><th>实际可能</th></tr>
+                    <tr><td>相机</td><td>扫二维码、拍证件照</td><td>扫码那几秒逐帧截取，脸、身形、身后的屏幕和快递单都能被留存</td></tr>
+                    <tr><td>通讯录</td><td>帮你找好友</td><td>整本姓名 + 手机号上传，你的好友没装这个 App 也已经被采集</td></tr>
+                    <tr><td>短信</td><td>验证码自动填充</td><td>实时读取银行验证码，「短信拦截马」的典型入口</td></tr>
+                    <tr><td>无障碍服务</td><td>帮助残障人士、抢红包</td><td>读取屏幕上的每一个字（含密码框），模拟每一次点击</td></tr>
+                    <tr><td>悬浮窗</td><td>悬浮球、画中画</td><td>透明层覆盖或伪造登录界面，你以为在给银行输密码</td></tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">
+                原则只有一条：<strong>权限申请的理由，是否与 App 的核心功能直接相关？</strong>计算器不需要相机，手电筒不需要通讯录，天气 App 不需要「始终允许」定位。
+            </p>
+        </section>
+
+        <!-- 安装 -->
+        <section class="card">
+            <h2>📥 安装与使用</h2>
+            <ol class="steps">
+                <li>点击上方按钮，从 GitHub Releases 下载 <code>PeekScope-1.0.1.apk</code>（约 4.5 MB），页面会自动指向最新版本。</li>
+                <li>手机允许「安装未知来源应用」后安装；也可用 <code>adb install PeekScope-1.0.1.apk</code>。</li>
+                <li>打开应用，点任意卡片标题即可展开；带「授权查看」的卡片会真实弹出系统权限框。</li>
+                <li>看完即走：应用不保存任何记录，退出进程后数据全部消失。</li>
+            </ol>
+            <p style="margin-top:12px;font-size:.86rem">
+                系统要求 Android 8.0（API 26）及以上。当前安装包为 debug 签名，仅供个人安装测试。
+            </p>
+        </section>
+
+        <!-- 常见问题 -->
+        <section class="card">
+            <h2>❓ 常见问题</h2>
+            <dl class="faq">
+                <dt>不联网，那它靠什么「认出」我？</dt>
+                <dd>靠本机信息。设备型号、系统版本、屏幕参数、传感器清单、时区语言……这些不需要联网也不需要授权，任何 App 都能读。窥镜只是把它们摆在一起，让你看见组合后的辨识度有多高。</dd>
+
+                <dt>为什么有的卡片显示「暂无数据」？</dt>
+                <dd>可能是系统限制，或当前状态为空。比如位置卡片读的是系统缓存的上次定位，从未定位过的设备就是空的；部分 ROM 会限制应用枚举网卡，此时会明确提示原因，而不是静默失败。</dd>
+
+                <dt>授权之后，数据会被上传吗？</dt>
+                <dd>不会。应用没有 INTERNET 权限，安卓内核直接拒绝它的所有网络请求。这不是开发者自觉，是系统层面的硬限制。</dd>
+
+                <dt>和苹果的 Loupe 有什么区别？</dt>
+                <dd>思路相近，内容更偏安卓：除了展示可读取的信息，还专门做了「危险权限滥用警示区」，讲清楚权限到手之后可能被拿去干什么。图标为原创绘制，与 Loupe 刻意做了区分。</dd>
+
+                <dt>可以转载或二次开发吗？</dt>
+                <dd>可以注明出处后转载、学习、二次开发，但<strong>禁止上架任何应用商店，禁止任何形式的倒卖</strong>。它是免费软件，如果你是花钱买到的，说明你被骗了。</dd>
+            </dl>
+        </section>
+
+        <footer class="peek-foot">
+            <p>窥镜 PeekScope 由 <strong>Geek-Hub</strong> 原创开发，源码与安装包均在 GitHub 公开。</p>
+            <p>Copyright © <span id="year">2026</span> zzh-hui（GeekHub）. All rights reserved.<br>
+            免费软件，拒绝任何倒卖行为；未经授权不得上架任何应用商店。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <script src="assets/cny.js"></script>
+    <script src="assets/app.js"></script>
+</body>
+</html>
