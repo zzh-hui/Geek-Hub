@@ -783,6 +783,13 @@ body.cny-mode .peek-page {
     --tag-text: #ffd76e;
 }
 
+.peek-page .peek-mark {
+    font-size: 34px;
+    letter-spacing: 3px;
+    font-weight: 900;
+    line-height: 1;
+}
+
 body.cny-mode .peek-page h1 {
     color: #ffd76e;
     text-shadow: 0 0 18px rgba(255, 120, 40, 0.45), 0 2px 0 rgba(120, 0, 0, 0.5);

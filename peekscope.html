@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>窥镜 PeekScope 安卓隐私透视镜 - Geek-Hub 极客工坊</title>
 
-    <meta name="description" content="窥镜 PeekScope：安卓隐私透视镜。用第三方 App 相同的公开接口，展示设备指纹、传感器、定位、通讯录等 26 项真实信息，附 10 个危险权限滥用案例。未申请 INTERNET 权限，数据不出本机。">
+    <meta name="description" content="窥镜 PeekScope：安卓隐私透视镜。用第三方 App 相同的公开接口，展示设备指纹、传感器、定位、通讯录等 33 项真实信息、8 类特殊权限、7 个实战演示与 15 个滥用案例。未申请 INTERNET 权限，数据不出本机。">
     <meta name="keywords" content="窥镜,PeekScope,安卓隐私,设备指纹,权限管理,隐私自查,危险权限,开源">
     <meta name="author" content="Geek-Hub">
     <link rel="canonical" href="https://geekhub.dpdns.org/peekscope.html">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Geek-Hub | 极客工坊">
     <meta property="og:title" content="窥镜 PeekScope - 你的手机，别的 App 能看到什么？">
-    <meta property="og:description" content="26 张信息卡 + 10 个滥用案例，把被静默读取的设备信息摊开给你看。无 INTERNET 权限，数据不出本机。">
+    <meta property="og:description" content="33 张信息卡 + 8 类特殊权限 + 7 个实战演示 + 15 个滥用案例。无 INTERNET 权限，数据不出本机。">
     <meta property="og:url" content="https://geekhub.dpdns.org/peekscope.html">
     <meta property="og:locale" content="zh_CN">
     <meta name="twitter:card" content="summary_large_image">
@@ -33,12 +33,12 @@
         <a href="index.html" class="back-link">← 返回 Geek-Hub</a>
 
         <header class="peek-head">
-            <span class="peek-icon" aria-hidden="true">🔍</span>
+            <span class="peek-icon peek-mark" aria-hidden="true">PS</span>
             <h1>窥镜 PeekScope</h1>
             <p class="peek-sub">你的手机，别的 App 能看到什么？</p>
-            <p class="peek-meta">原创项目 · 开源免费 · 安卓 8.0+<br>26 张信息卡 · 10 个滥用案例 · 当前版本 v1.0.1</p>
+            <p class="peek-meta">原创项目 · 开源免费 · 安卓 8.0+<br>33 张信息卡 · 8 类特殊权限 · 7 个实战演示 · v2.0.0</p>
             <div class="peek-actions">
-                <a href="https://github.com/zzh-hui/PeekScope/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">📥 下载最新版（GitHub）</a>
+                <a href="https://github.com/zzh-hui/PeekScope/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">下载最新版（GitHub）</a>
                 <a href="https://github.com/zzh-hui/PeekScope" class="btn-github" target="_blank" rel="noopener noreferrer">⭐ 查看源码仓库</a>
             </div>
             <div class="badge-row">
@@ -51,7 +51,7 @@
 
         <!-- 这是什么 -->
         <section class="card">
-            <h2>🔍 这是什么</h2>
+            <h2>这是什么</h2>
             <p>
                 窥镜是一款安卓隐私透视工具。它用<strong>和第三方 App 完全相同的公开接口</strong>，把本机那些平时看不见、却在被持续读取的信息原样摊开：设备指纹、传感器清单、精确定位、通讯录、剪贴板……每一条都注明「它为什么重要」。
             </p>
@@ -62,7 +62,7 @@
 
         <!-- 隐私承诺 -->
         <section class="card">
-            <h2>🔒 隐私承诺：没有联网能力</h2>
+            <h2>隐私承诺：没有联网能力</h2>
             <p>这不是一句口号，是架构层面的限制：</p>
             <ul class="check-list">
                 <li><strong>不声明 <code>INTERNET</code> 权限</strong>：安卓系统在底层直接禁止本应用建立任何网络连接，代码里就算写了上传逻辑也无法执行。</li>
@@ -73,47 +73,48 @@
             <p>安装后可自行核验：设置 → 应用 → 窥镜 → 权限，网络相关一栏为空。</p>
         </section>
 
-        <!-- 四大区块 -->
+        <!-- 实战演示 -->
         <section class="card">
-            <h2>🧩 四大区块，26 张信息卡</h2>
+            <h2>实战演示区：亲手触发一次</h2>
+            <p>v2.0 的核心变化：不再只是展示信息，而是让你真正调用一次那些常被滥用的能力。安卓第三方 APK 不需要官方审核，看懂权限比什么都重要。</p>
             <div class="table-scroll">
                 <table class="peek-table">
-                    <tr>
-                        <th>区块</th>
-                        <th>数量</th>
-                        <th>内容</th>
-                    </tr>
-                    <tr>
-                        <td>被动信号<br><span style="font-size:.8em">无需任何权限</span></td>
-                        <td>12 张</td>
-                        <td>设备标识、系统信息、屏幕、区域语言、电池、存储、传感器、本地网络、剪贴板、开机时长、硬件能力、显示偏好</td>
-                    </tr>
-                    <tr>
-                        <td>需要权限<br><span style="font-size:.8em">授权后读取</span></td>
-                        <td>9 张</td>
-                        <td>精确位置、相机、麦克风、通讯录、短信、通话记录、日历、照片图库、已安装应用</td>
-                    </tr>
-                    <tr>
-                        <td>高级旁路<br><span style="font-size:.8em">公开 API 的隐藏玩法</span></td>
-                        <td>5 张</td>
-                        <td>WebView 指纹、热门 App 探测、标识符持久性、安装来源、时间一致性校验</td>
-                    </tr>
-                    <tr>
-                        <td>危险权限滥用警示</td>
-                        <td>10 例</td>
-                        <td>扫码截帧、静默录音、通讯录上传、无障碍窃密、通知监听验证码、悬浮窗钓鱼等</td>
-                    </tr>
+                    <tr><th>演示</th><th>你会真实看到</th></tr>
+                    <tr><td>通知监听</td><td>开启通知使用权后，读到其他 App 刚推送的标题与正文——验证码就长这样</td></tr>
+                    <tr><td>屏幕文字抓取</td><td>开启无障碍后，读取当前界面的文字节点，包括输入框内容</td></tr>
+                    <tr><td>悬浮窗钓鱼</td><td>生成盖在其他 App 之上的假登录框（带明确的「隐私演示」标记）</td></tr>
+                    <tr><td>麦克风音量</td><td>实时振幅条，证明麦克风正在被读取</td></tr>
+                    <tr><td>短信验证码</td><td>最近三条短信的发送方、正文与时间</td></tr>
+                    <tr><td>关系图谱</td><td>通讯录 + 通话记录并排，看出「谁、何时、聊多久」</td></tr>
+                    <tr><td>剪贴板内容</td><td>当前剪贴板的真实文本</td></tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">所有演示数据只在进程内存中，不落盘、不上传；假登录框不保存任何输入。界面图标全部为自绘矢量图形，没有 Emoji。</p>
+        </section>
+
+        <!-- 四大区块 -->
+        <section class="card">
+            <h2>六大区块，33 张信息卡</h2>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr><th>区块</th><th>数量</th><th>内容</th></tr>
+                    <tr><td>被动信号<br><span style="font-size:.8em">无需权限</span></td><td>12 张</td><td>设备标识、系统信息、屏幕、区域语言、电池、存储、传感器、本地网络、剪贴板、开机时长、硬件能力、显示偏好</td></tr>
+                    <tr><td>需要权限<br><span style="font-size:.8em">运行时弹窗</span></td><td>16 张</td><td>位置、相机、麦克风、通讯录、短信、通话记录、日历、照片、应用列表，以及通知、附近 Wi-Fi、蓝牙、身体传感器、音视频文件、后台定位</td></tr>
+                    <tr><td>特殊权限<br><span style="font-size:.8em">设置页手动开</span></td><td>8 张</td><td>悬浮窗、通知使用权、无障碍、安装未知应用、精确闹钟、所有文件访问、应用使用情况、勿扰模式</td></tr>
+                    <tr><td>高级旁路</td><td>5 张</td><td>WebView 指纹、热门 App 探测、标识符持久性、安装来源、时间一致性校验</td></tr>
+                    <tr><td>实战演示</td><td>7 个</td><td>通知监听、屏幕文字抓取、悬浮窗钓鱼、麦克风实时音量、短信验证码、关系图谱、剪贴板内容</td></tr>
+                    <tr><td>滥用警示</td><td>15 例</td><td>扫码截帧、静默录音、通讯录上传、无障碍窃密、通知验证码、悬浮窗钓鱼等</td></tr>
                 </table>
             </div>
             <p style="margin-top:14px">
-                前 26 张卡片都是「真读真显示」：点开哪一项，就现场调用对应接口读一次本机数据，不是示例文案。
+                前 33 张信息卡都是「真读真显示」：点开哪一项，就现场调用对应接口读一次本机数据，不是示例文案。
             </p>
         </section>
 
         <!-- 危险权限 -->
         <section class="card">
-            <h2>⚠️ 危险权限滥用警示区</h2>
-            <p>申请理由合法 ≠ 使用合法。每个案例按「你以为是 → 实际可能 → 自查方法」三段式呈现，这里摘几条：</p>
+            <h2>危险权限滥用警示区</h2>
+            <p>申请理由合法 ≠ 使用合法。共 15 个案例，按「你以为是 → 实际可能 → 自查方法」三段式呈现，这里摘几条：</p>
             <div class="table-scroll">
                 <table class="peek-table">
                     <tr><th>权限</th><th>你以为是</th><th>实际可能</th></tr>
@@ -131,21 +132,21 @@
 
         <!-- 安装 -->
         <section class="card">
-            <h2>📥 安装与使用</h2>
+            <h2>安装与使用</h2>
             <ol class="steps">
-                <li>点击上方按钮，从 GitHub Releases 下载 <code>PeekScope-1.0.1.apk</code>（约 4.5 MB），页面会自动指向最新版本。</li>
-                <li>手机允许「安装未知来源应用」后安装；也可用 <code>adb install PeekScope-1.0.1.apk</code>。</li>
+                <li>点击上方按钮，从 GitHub Releases 下载 <code>PeekScope-2.0.0.apk</code>（约 4.5 MB），页面会自动指向最新版本。</li>
+                <li>手机允许「安装未知来源应用」后安装；也可用 <code>adb install PeekScope-2.0.0.apk</code>。</li>
                 <li>打开应用，点任意卡片标题即可展开；带「授权查看」的卡片会真实弹出系统权限框。</li>
                 <li>看完即走：应用不保存任何记录，退出进程后数据全部消失。</li>
             </ol>
             <p style="margin-top:12px;font-size:.86rem">
-                系统要求 Android 8.0（API 26）及以上。当前安装包为 debug 签名，仅供个人安装测试。
+                系统要求 Android 8.0（API 26）及以上。当前安装包为 debug 签名，仅供个人安装测试；v2.0.0 的下载按钮始终指向 GitHub 最新版。
             </p>
         </section>
 
         <!-- 常见问题 -->
         <section class="card">
-            <h2>❓ 常见问题</h2>
+            <h2>常见问题</h2>
             <dl class="faq">
                 <dt>不联网，那它靠什么「认出」我？</dt>
                 <dd>靠本机信息。设备型号、系统版本、屏幕参数、传感器清单、时区语言……这些不需要联网也不需要授权，任何 App 都能读。窥镜只是把它们摆在一起，让你看见组合后的辨识度有多高。</dd>
@@ -155,6 +156,9 @@
 
                 <dt>授权之后，数据会被上传吗？</dt>
                 <dd>不会。应用没有 INTERNET 权限，安卓内核直接拒绝它的所有网络请求。这不是开发者自觉，是系统层面的硬限制。</dd>
+
+                <dt>实战演示会不会真的上传我的数据？</dt>
+                <dd>不会。应用没有 INTERNET 权限，安卓内核直接拒绝所有网络请求。通知与屏幕文字只缓存在内存里，假登录框明确标注「隐私演示」且不保存输入，麦克风只读瞬时振幅不录音。</dd>
 
                 <dt>和苹果的 Loupe 有什么区别？</dt>
                 <dd>思路相近，内容更偏安卓：除了展示可读取的信息，还专门做了「危险权限滥用警示区」，讲清楚权限到手之后可能被拿去干什么。图标为原创绘制，与 Loupe 刻意做了区分。</dd>
