@@ -7,7 +7,8 @@ body.cny-mode {
     --txt: #f8e8d0; --muted: #e6bfa0;
 }
 .cny-music[hidden], .cny-banner[hidden] { display: none !important; }
-.cny-banner { position: relative; max-width: 900px; margin: 0 auto; padding: 100px 16px 10px; text-align: center; }
+.cny-banner { position: relative; max-width: 900px; margin: 0 auto; padding: 100px 16px 10px; text-align: center; animation: cnyBannerIn .9s ease-out both; }
+@keyframes cnyBannerIn { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
 .cny-banner-title {
     font-size: clamp(1.15rem,4.2vw,1.7rem); font-weight: 800; color: #ffd76e;
     text-shadow: 0 0 14px rgba(255,120,40,.55), 0 2px 0 rgba(120,0,0,.6); letter-spacing: 1px;
@@ -25,7 +26,8 @@ body.cny-mode {
     text-align: center; user-select: none; pointer-events: none;
     transform: rotate(45deg);
 }
-body.cny-mode .cny-fu { display: block; animation: cnySway 3.4s ease-in-out infinite; transform-origin: top center; }
+body.cny-mode .cny-fu { display: block; animation: cnyFuIn .7s ease-out both, cnySway 3.4s ease-in-out .7s infinite; transform-origin: top center; }
+@keyframes cnyFuIn { from { opacity: 0; } to { opacity: 1; } }
 .cny-fu-l { left: 26px; }
 .cny-fu-r { right: 26px; }
 body.cny-mode .cny-fu::after {
