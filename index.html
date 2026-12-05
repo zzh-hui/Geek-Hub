@@ -428,7 +428,7 @@
         </script>
     </section>
 
-    <a id="pan-ball" class="pan-ball" href="./pan/" aria-label="恢复 Git Drive 窗口" style="text-decoration:none;color:#e8f3ff">
+    <a id="pan-ball" class="pan-ball" href="./pan/" aria-label="恢复 Git Drive 窗口" style="display:none;text-decoration:none;color:#e8f3ff">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="width:24px;height:24px;flex:0 0 auto">
             <path d="M2 6.6A2.6 2.6 0 0 1 4.6 4h4.1c.55 0 1.08.22 1.47.61L11.9 6.3h7.5A2.6 2.6 0 0 1 22 8.9v1.2H2z" fill="#FFCE4A"/>
             <path d="M2 9.6h20v7.8A2.6 2.6 0 0 1 19.4 20H4.6A2.6 2.6 0 0 1 2 17.4z" fill="#FFBA1F"/>
@@ -598,11 +598,21 @@
             var ball = document.getElementById('pan-ball');
             if (!ball) return;
             var KEY = 'gh_pan_min';
-            try {
-                if (localStorage.getItem(KEY) === '1') ball.classList.add('show');
-            } catch (e) {}
+            // 只有「云盘点过最小化」才显示；不依赖 CSS，避免 SPA 切页样式丢失时裸奔
+            function refreshBall() {
+                var on = false;
+                try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+                ball.style.display = on ? 'flex' : 'none';
+                if (on) ball.classList.add('show'); else ball.classList.remove('show');
+            }
+            refreshBall();
+            // 其他标签页最小化/恢复本页同步
+            window.addEventListener('storage', function (e) {
+                if (e.key === KEY) refreshBall();
+            });
             ball.addEventListener('click', function (ev) {
                 try { localStorage.removeItem(KEY); } catch (e) {}
+                ball.style.display = 'none';   // 恢复后立即收起，不等跳转
                 // 若主页本身被困在弹出的小窗里（窗口化→最小化残留），恢复时
                 // 新开正常标签打开网盘，并关掉这个小窗，避免全屏页面困在小窗里
                 var trapped = window.innerWidth < 760 && window.opener && !window.opener.closed;
