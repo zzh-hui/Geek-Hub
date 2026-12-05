@@ -89,6 +89,7 @@
         var url = new URL(href, location.href);
         if (url.origin !== location.origin) return;
         if (url.pathname.indexOf('/pan/') === 0) return;   /* 网盘是独立应用，不接管 */
+        if (/\/HL5board\.html$/i.test(url.pathname)) return; /* HL5 白板是独立应用页，整页加载以保住其自带样式与脚本 */
         if (/\.(css|js|json|xml|txt|png|jpe?g|gif|svg|ico|mp3|zip|pdf)(\?|$)/i.test(url.pathname)) return;
         e.preventDefault();
         load(url.href, true);
