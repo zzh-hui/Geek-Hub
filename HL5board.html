@@ -1,1 +1,1377 @@
-请编辑这个文件
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>HL5 白板 · 授课器 v7.1.0 - Geek-Hub</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
+        html, body {
+            width:100%; height:100%; overflow:hidden; background:#0f0f0f;
+            font-family:'Segoe UI', Roboto, system-ui, 'Helvetica Neue', sans-serif;
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: none;
+        }
+
+        /* 启动界面：希沃风格绿底白字 */
+        #seewoBoot {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            background:linear-gradient(135deg,#0f9d58 0%,#0b8f4e 55%,#0a7d44 100%);
+            z-index:2000; display:flex; align-items:center; justify-content:center;
+            transition:opacity 0.7s ease-out;
+        }
+        #seewoBoot.fade-out { opacity:0; }
+        .sb-center { text-align:center; color:#fff; transform:translateY(-8px); width:100%; padding:0 16px; }
+        .sb-logo { width:clamp(150px,34vw,230px); margin:0 auto 16px; animation:sbPop .8s cubic-bezier(.2,.8,.2,1) both; }
+        .sb-logo svg { width:100%; height:auto; display:block; filter:drop-shadow(0 6px 18px rgba(0,0,0,.18)); }
+        .sb-title { font-size:clamp(22px,5vw,34px); font-weight:700; letter-spacing:5px; opacity:0; animation:sbUp .6s .35s ease-out both; }
+        .sb-status { margin-top:12px; font-size:clamp(13px,2.7vw,15px); letter-spacing:3px; opacity:0; animation:sbUp .6s .5s ease-out both; }
+        .sb-dots::after { content:''; animation:sbDots 1.2s steps(4,end) infinite; }
+        .sb-bar { width:clamp(180px,42vw,280px); height:4px; margin:28px auto 0; background:rgba(255,255,255,.25); border-radius:4px; overflow:hidden; opacity:0; animation:sbUp .5s .6s ease-out both; }
+        .sb-bar-fill { width:0; height:100%; background:#fff; border-radius:4px; transition:width .3s linear; }
+        .sb-tip { margin-top:18px; font-size:12px; letter-spacing:1px; color:rgba(255,255,255,.72); opacity:0; animation:sbUp .6s .8s ease-out both; }
+        @keyframes sbPop { from{opacity:0;transform:scale(.82)} to{opacity:1;transform:scale(1)} }
+        @keyframes sbUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes sbDots { 0%{content:''}25%{content:'·'}50%{content:'··'}75%{content:'···'} }
+
+        #mainUI { position:relative; width:100%; height:100%; display:none; background:transparent; color:white; }
+        #boardCanvas {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            display:block;
+            touch-action: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            cursor:crosshair;
+            z-index:1;
+            overscroll-behavior: none;
+        }
+
+        /* PowerPoint 在线预览层：铺满画布、位于笔迹(canvas)与所有按钮之下 */
+        #pptLayer {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            z-index:0; display:none; background:#1f1f1f; overflow:hidden;
+        }
+        #pptLayer.show { display:block; }
+        #pptIframe { width:100%; height:100%; border:0; display:block; background:#fff; }
+        /* PPT 浮层工具条（关闭预览 / 重新载入），位于按钮同层 */
+        .ppt-floatbar {
+            position:absolute; top:16px; left:16px; z-index:26;
+            display:none; gap:10px;
+        }
+        .ppt-floatbar.show { display:flex; }
+        .ppt-floatbar button {
+            background:rgba(30,30,30,.85); color:#fff; border:1px solid #555;
+            font-size:1rem; padding:9px 16px; border-radius:40px; cursor:pointer;
+            backdrop-filter:blur(6px);
+        }
+        .ppt-floatbar button:active { background:#1FAA59; }
+        /* 打开在线 PPT 的弹窗 */
+        .ppt-modal {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,.72); z-index:1200;
+            display:none; align-items:center; justify-content:center; padding:20px;
+        }
+        .ppt-modal.show { display:flex; }
+        .ppt-modal .pm-box {
+            background:#232323; border:1px solid #444; border-radius:22px;
+            padding:26px 24px; width:min(520px,100%); color:#eee;
+        }
+        .ppt-modal h3 { font-size:1.25rem; margin-bottom:6px; }
+        .ppt-modal p { color:#bbb; font-size:0.9rem; line-height:1.6; margin-bottom:16px; }
+        .ppt-modal input[type=text] {
+            width:100%; padding:13px 14px; border-radius:12px; border:1px solid #555;
+            background:#1a1a1a; color:#fff; font-size:0.95rem; margin-bottom:12px;
+        }
+        .ppt-modal .pm-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+        .ppt-modal button {
+            flex:1; min-width:120px; padding:12px 14px; border-radius:12px; border:0;
+            font-size:0.95rem; cursor:pointer; font-weight:600;
+        }
+        .pm-go { background:#1FAA59; color:#fff; }
+        .pm-file { background:#2b2b2b; color:#fff; border:1px solid #555 !important; }
+        .pm-cancel { background:#3a3a3a; color:#ddd; }
+        .ppt-modal .pm-tip { font-size:0.78rem; color:#888; margin-top:14px; line-height:1.6; }
+
+        .bottom-left { position:absolute; bottom:20px; left:20px; z-index:25; display:flex; gap:10px; }
+        .menu-btn, .stage-btn {
+            background:#2b2b2b; border:2px solid #4a4a4a; color:white;
+            font-size:1.15rem; padding:12px 20px; border-radius:40px;
+            cursor:pointer; display:flex; gap:8px; align-items:center;
+            box-shadow:0 4px 12px rgba(0,0,0,0.5);
+            transition:0.2s;
+            white-space:nowrap;
+        }
+        .menu-btn:active, .stage-btn:active { background:#3f3f3f; }
+        .stage-btn { border-color:#1FAA59; color:#1FAA59; }
+        .stage-btn:active { background:#1FAA59; color:white; }
+
+        .menu-panel {
+            position:absolute; bottom:80px; left:0; background:#2d2d2d;
+            border:1px solid #555; border-radius:24px; padding:16px 0;
+            min-width:220px; display:none; flex-direction:column; z-index:35;
+        }
+        .menu-panel.show { display:flex; }
+        .menu-item {
+            padding:14px 24px; color:#eee; font-size:1.05rem;
+            cursor:pointer; border-bottom:1px solid #3f3f3f;
+        }
+        .menu-item:last-child { border-bottom:none; }
+        .menu-item:active { background:#3f3f3f; }
+
+        .bottom-center {
+            position:absolute; bottom:30px; left:50%; transform:translateX(-50%);
+            display:flex; gap:12px; background:rgba(30,30,30,0.8);
+            backdrop-filter:blur(8px); padding:10px 20px; border-radius:60px;
+            border:1px solid #444; z-index:25; align-items:center;
+        }
+        .tool-btn {
+            background:transparent; border:none; color:#ddd; font-size:1.4rem;
+            padding:8px 16px; border-radius:40px; cursor:pointer;
+            display:flex; flex-direction:column; align-items:center; min-width:70px;
+        }
+        .tool-btn span { font-size:0.75rem; margin-top:4px; }
+        .tool-btn.active { background:#1FAA59; color:white; }
+        .tool-btn svg { width:22px; height:22px; fill:currentColor; }
+
+        .tool-popup {
+            position:absolute; bottom:110px; left:50%; transform:translateX(-50%);
+            background:#2d2d2d; padding:18px 22px; border-radius:30px;
+            border:1px solid #555; display:none; gap:22px; z-index:40;
+        }
+        .tool-popup.show { display:flex; }
+        .color-palette { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+        .color-option {
+            width:38px; height:38px; border-radius:50%; border:2px solid white; cursor:pointer;
+        }
+        .slider-container {
+            display:flex; flex-direction:column; align-items:center; gap:8px;
+            color:white; min-width:150px;
+        }
+        input { width:100%; }
+
+        .bottom-right-wrap {
+            position:absolute; bottom:20px; right:20px;
+            display:flex; flex-direction:column; align-items:flex-end;
+            gap:10px; z-index:25;
+        }
+        .bottom-right {
+            display:flex; gap:10px; background:rgba(30,30,30,0.7);
+            backdrop-filter:blur(6px); padding:8px 18px; border-radius:50px;
+            border:1px solid #3a3a3a;
+        }
+        .page-btn {
+            background:#2a2a2a; border:none; color:white; font-size:1.2rem;
+            padding:8px 16px; border-radius:40px; cursor:pointer; min-width:70px;
+        }
+        .page-btn:disabled { opacity:0.3; pointer-events:none; }
+        .page-indicator {
+            background:#1e1e1e; padding:8px 18px; border-radius:40px;
+            font-size:1.2rem; border:1px solid #4a4a4a; cursor:pointer;
+        }
+        .thumbnails-panel {
+            position:absolute; bottom:120px; right:20px; background:#252525;
+            border-radius:24px; padding:20px; display:none;
+            grid-template-columns:repeat(3,1fr); gap:12px; z-index:45;
+        }
+        .thumbnails-panel.show { display:grid; }
+        .thumb-item {
+            background:#3a3a3a; aspect-ratio:4/3; border-radius:12px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:1.2rem; color:#aaa; border:2px solid transparent; cursor:pointer;
+        }
+        .thumb-item.active { border-color:#1FAA59; color:white; }
+
+        .help-modal {
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.7); display:none;
+            align-items:center; justify-content:center; z-index:1000;
+        }
+        .help-modal.show { display:flex; }
+        .help-content {
+            background:#2d2d2d; border:1px solid #555; border-radius:24px;
+            padding:32px 28px; max-width:480px; width:88%;
+            box-shadow:0 20px 60px rgba(0,0,0,0.8);
+            text-align:center; color:white;
+        }
+        .help-content h2 { font-size:1.6rem; margin-bottom:8px; color:#1FAA59; }
+        .help-content .subtitle { font-size:0.95rem; color:#aaa; margin-bottom:20px; }
+        .help-content .email-box {
+            background:#1e1e1e; border:2px solid #1FAA59; border-radius:14px;
+            padding:16px; margin:16px 0; cursor:pointer;
+            transition:all 0.2s; display:flex; align-items:center; justify-content:center;
+            gap:10px; font-size:1.15rem; font-weight:600;
+            color:#1FAA59; word-break:break-all;
+        }
+        .help-content .email-box:active { background:#2a2a2a; transform:scale(0.98); }
+        .help-content .email-box.copied { background:#1FAA59; color:white; border-color:#1FAA59; }
+        .help-content .email-hint { font-size:0.85rem; color:#888; margin-top:8px; }
+        .help-content .close-btn {
+            margin-top:20px; padding:10px 32px; border-radius:40px;
+            border:1px solid #555; background:transparent; color:#ccc;
+            font-size:1rem; cursor:pointer; transition:0.2s;
+        }
+        .help-content .close-btn:active { background:#3f3f3f; }
+
+        .toast {
+            position:absolute;
+            top:20px; left:50%; transform:translateX(-50%) translateY(-100px);
+            background:rgba(31,170,89,0.95);
+            color:white;
+            padding:12px 26px;
+            border-radius:40px;
+            font-size:1rem;
+            font-weight:600;
+            z-index:3000;
+            transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+            box-shadow:0 6px 20px rgba(0,0,0,0.4);
+            white-space:nowrap;
+        }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+
+        @media (max-width:600px) {
+            .sb-tip { font-size:11px; }
+            .bottom-center { gap:6px; padding:8px 14px; }
+            .tool-btn { font-size:1.1rem; min-width:52px; padding:6px 8px; }
+            .tool-btn svg { width:18px; height:18px; }
+            .page-btn { padding:6px 10px; font-size:0.95rem; min-width:44px; }
+            .menu-btn, .stage-btn { padding:8px 14px; font-size:0.95rem; }
+            .help-content { padding:24px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="seewoBoot">
+        <div class="sb-center">
+            <div class="sb-logo"><svg viewBox="0 0 300 260" role="img" aria-label="HL5 白板 logo">
+  <defs><linearGradient id="hl5-ink" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcf8e7"/>
+  </linearGradient></defs>
+  <g fill="none" stroke="url(#hl5-ink)" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="24" y="20" width="252" height="168" rx="18" stroke-width="10"/>
+    <path d="M56 84 C 84 44, 108 116, 140 72 S 196 48, 244 88" stroke-width="8"/>
+    <path d="M70 124 C 104 104, 132 138, 168 114 S 216 106, 238 126" stroke-width="6" opacity="0.72"/>
+  </g>
+  <text x="150" y="162" text-anchor="middle" font-family="'Segoe UI',Arial,Helvetica,sans-serif" font-size="52" font-weight="900" letter-spacing="3" fill="#ffffff">HL5</text>
+  <path d="M62 196 h176" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+  <g transform="translate(228,150) rotate(28)">
+    <rect x="0" y="0" width="14" height="56" rx="7" fill="#ffffff"/>
+    <path d="M0 56 L7 72 L14 56 Z" fill="#ffffff"/>
+  </g>
+</svg></div>
+            <div class="sb-title">HL5 白板</div>
+            <div class="sb-status">正在启动<span class="sb-dots"></span></div>
+            <div class="sb-bar"><div class="sb-bar-fill"></div></div>
+            <div class="sb-tip">让每一块屏幕，都成为流动的黑板</div>
+        </div>
+    </div>
+
+    <div id="mainUI">
+        <!-- PowerPoint 在线预览：位于最底层，笔迹画在它上面 -->
+        <div id="pptLayer"><iframe id="pptIframe" title="PowerPoint 在线预览" allowfullscreen></iframe></div>
+        <div class="ppt-floatbar" id="pptFloatbar">
+            <button id="pptModeToggle" title="切换：批注(画笔) / 翻页(操作PPT)">✏️ 批注中</button>
+            <button id="pptReloadBtn">🔄 重新载入</button>
+            <button id="pptCloseBtn">✕ 关闭预览</button>
+        </div>
+        <canvas id="boardCanvas"></canvas>
+
+        <div class="bottom-left">
+            <div class="menu-btn" id="menuBtn">☰ 菜单</div>
+            <div class="stage-btn" id="stageBtn">📷 切换到展台</div>
+            <div class="menu-panel" id="menuPanel">
+                <div class="menu-item" data-action="saveSingle">📷 保存单页为图片</div>
+                <div class="menu-item" data-action="saveAll">📦 保存所有页为ZIP</div>
+                <div class="menu-item" data-action="open">🌐 打开在线 PPT 课件</div>
+                <div class="menu-item" data-action="closePpt">✕ 关闭 PPT 预览</div>
+                <div class="menu-item" data-action="help">🆘 帮助 / 建议</div>
+                <div class="menu-item" data-action="about">关于</div>
+                <div class="menu-item version">7.1.0</div>
+            </div>
+        </div>
+
+        <div class="bottom-center">
+            <button class="tool-btn" id="selectBtn" title="选择/拖动图片/缩放图片">
+                <svg viewBox="0 0 24 24"><path d="M4 2l16 8-6 2-2 6-8-16z"/></svg>
+                <span>选择</span>
+            </button>
+            <button class="tool-btn" id="penBtn">✏️<span>笔</span></button>
+            <button class="tool-btn" id="eraserBtn">🧽<span>橡皮</span></button>
+            <button class="tool-btn" id="undoBtn">↩️<span>撤销</span></button>
+        </div>
+
+        <div class="tool-popup" id="penPopup">
+            <div class="color-palette">
+                <div class="color-option" style="background:#ffffff;" data-color="#ffffff"></div>
+                <div class="color-option" style="background:#ffff00;" data-color="#ffff00"></div>
+                <div class="color-option" style="background:#ff4444;" data-color="#ff4444"></div>
+                <div class="color-option" style="background:#4caf50;" data-color="#4caf50"></div>
+                <div class="color-option" style="background:#00bcd4;" data-color="#00bcd4"></div>
+                <div class="color-option" style="background:#ff9800;" data-color="#ff9800"></div>
+                <div class="color-option" style="background:#9c27b0;" data-color="#9c27b0"></div>
+                <div class="color-option" style="background:#795548;" data-color="#795548"></div>
+            </div>
+            <div class="slider-container">
+                <label>粗细</label>
+                <input type="range" id="penSize" min="2" max="30" value="5">
+            </div>
+        </div>
+        <div class="tool-popup" id="eraserPopup">
+            <div class="slider-container">
+                <label>滑动清除笔迹</label>
+                <input type="range" id="eraserSize" min="5" max="100" value="20">
+            </div>
+        </div>
+
+        <div class="bottom-right-wrap">
+            <div class="bottom-right">
+                <button class="page-btn" id="prevPage">◀ 上一页</button>
+                <span class="page-indicator" id="pageIndicator">1/1</span>
+                <button class="page-btn" id="nextPage">下一页 ▶</button>
+            </div>
+        </div>
+        <div class="thumbnails-panel" id="thumbPanel"></div>
+    </div>
+
+    <div class="ppt-modal" id="pptModal">
+        <div class="pm-box">
+            <h3>🌐 打开在线 PPT 课件</h3>
+            <p>粘贴一个 PPT / PPTX 的公开链接，或直接从本机上传（临时托管，1 小时后自动删除）。加载后可在 PPT 画面上直接书写批注。</p>
+            <input type="text" id="pptUrlInput" placeholder="https://.../课件.pptx" autocomplete="off">
+            <div class="pm-actions">
+                <button class="pm-go" id="pptGoBtn">加载预览</button>
+                <button class="pm-file" id="pptFileBtn">📂 上传本地 PPT</button>
+                <button class="pm-cancel" id="pptCancelBtn">取消</button>
+            </div>
+            <input type="file" id="pptFileInput" accept=".ppt,.pptx" style="display:none">
+            <div class="pm-tip" id="pptTip">提示：链接需为公网可直接访问的 .ppt/.pptx 文件（如 OneDrive、仓库 Raw 链接）。本机上传使用临时托管，文件 1 小时后自动删除，我们不会保留。</div>
+        </div>
+    </div>
+
+    <div class="help-modal" id="helpModal">
+        <div class="help-content">
+            <h2>🆘 帮助 / 建议</h2>
+            <div class="subtitle">HL5白班 · 一人 + AI 打造的小工具</div>
+            <p style="color:#ccc; font-size:0.95rem; line-height:1.6;">
+                如果你在使用中遇到问题，<br>或有更好的建议，欢迎邮件联系我。
+            </p>
+            <p style="color:#ff8c42; font-size:0.85rem; margin-top:12px;">
+                ⚠️ 邮件标题请写「帮助」或「建议」等词语<br>否则我可能不会点开看哦～
+            </p>
+            <div class="email-box" id="emailBox" onclick="copyEmail()">
+                📧 Ineedyourhelpofweb@163.com
+            </div>
+            <div class="email-hint">👆 点击上方邮箱即可一键复制</div>
+            <button class="close-btn" onclick="closeHelp()">关闭</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+    'use strict';
+
+    /* ============================================================
+       启动界面：希沃风格进度动画
+    ============================================================ */
+    const seewoBoot = document.getElementById('seewoBoot');
+    const sbFill = seewoBoot.querySelector('.sb-bar-fill');
+    const mainUI = document.getElementById('mainUI');
+    let sbProgress = 0;
+    const sbTimer = setInterval(() => {
+        sbProgress = Math.min(100, sbProgress + 2.5 + Math.random() * 4);
+        if (sbFill) sbFill.style.width = sbProgress + '%';
+        if (sbProgress >= 100) {
+            clearInterval(sbTimer);
+            setTimeout(() => {
+                seewoBoot.classList.add('fade-out');
+                setTimeout(() => {
+                    seewoBoot.style.display = 'none';
+                    mainUI.style.display = 'block';
+                    initCanvas();
+                    bindUIEvents();
+                }, 800);
+            }, 900);
+        }
+    }, 150);
+
+
+    /* ============================================================
+       全局状态
+    ============================================================ */
+    let canvas, ctx;
+    let inkCanvas, inkCtx;
+
+    const pagesInk = new Map();
+    const pageImages = new Map();
+    const pageText = new Map();
+    let currentPage = 1, totalPages = 1;
+    let isPPTMode = false;
+    let pptSourceUrl = '';          // 当前 PPT 预览的公网直链
+    let pptTempUploaded = false;    // 是否为本机临时上传（用于提示）
+    let penColorBeforePPT = null;   // 进入 PPT 前的笔色，退出时恢复
+
+    let currentTool = 'pen';
+    let penColor = '#ffffff';
+    let penSize = 5;
+    let eraserSize = 20;
+    let undoStack = [];
+
+    let selectMode = false;
+    let selectedImageId = null;
+    let dragImageInfo = null;
+    let resizeImageInfo = null;
+
+    const touchPoints = new Map();
+    let mouseDown = false, mousePointer = null;
+
+
+    /* ============================================================
+       频道通信
+    ============================================================ */
+    const CHANNEL_NAME = 'hl5-whiteboard';
+    let channel = null;
+    try { channel = new BroadcastChannel(CHANNEL_NAME); } catch (e) {}
+
+    function getCurrentPageImages() {
+        if (!pageImages.has(currentPage)) pageImages.set(currentPage, []);
+        return pageImages.get(currentPage);
+    }
+
+    function handleStageImage(dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+            const maxW = canvas.width * 0.6;
+            const maxH = canvas.height * 0.6;
+            let w = img.width, h = img.height;
+            const ratio = Math.min(maxW / w, maxH / h, 1);
+            w *= ratio; h *= ratio;
+            const x = (canvas.width - w) / 2;
+            const y = (canvas.height - h) / 2;
+            getCurrentPageImages().push({
+                id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                img: img, x, y, w, h
+            });
+            refreshDisplay();
+            showToast('📷 收到展台图片，可在「选择」模式下拖动缩放');
+        };
+        img.onerror = () => showToast('图片加载失败');
+        img.src = dataUrl;
+    }
+
+    if (channel) {
+        channel.addEventListener('message', (e) => {
+            const msg = e.data || {};
+            if (msg.type === 'stage-image' && msg.data) handleStageImage(msg.data);
+            else if (msg.type === 'focus-whiteboard') window.focus();
+        });
+    } else {
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'hl5_stage_image' && e.newValue) {
+                try {
+                    const obj = JSON.parse(e.newValue);
+                    if (obj && obj.data) handleStageImage(obj.data);
+                } catch (err) {}
+            }
+        });
+    }
+
+
+    /* ============================================================
+       坐标转换（无视图变换，直接屏幕坐标）
+    ============================================================ */
+    function getCanvasPoint(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+            x: (clientX - rect.left) * scaleX,
+            y: (clientY - rect.top) * scaleY
+        };
+    }
+
+
+    /* ============================================================
+       笔迹层管理
+    ============================================================ */
+    function ensureInkCanvas() {
+        if (inkCanvas && inkCanvas.width === canvas.width && inkCanvas.height === canvas.height) return;
+        inkCanvas = document.createElement('canvas');
+        inkCanvas.width = canvas.width;
+        inkCanvas.height = canvas.height;
+        inkCtx = inkCanvas.getContext('2d', { alpha: true });
+        inkCtx.lineCap = 'round';
+        inkCtx.lineJoin = 'round';
+    }
+
+    function saveInkToMap() {
+        if (!inkCanvas) return;
+        const imageData = inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height);
+        pagesInk.set(currentPage, imageData);
+    }
+
+    function restoreInkFromMap(page) {
+        ensureInkCanvas();
+        inkCtx.save();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        inkCtx.restore();
+        const data = pagesInk.get(page);
+        if (data) {
+            try { inkCtx.putImageData(data, 0, 0); } catch(e) {}
+        }
+    }
+
+
+    /* ============================================================
+       重绘（图层：黑底 → 图片 → PPT文字 → 笔迹）
+    ============================================================ */
+    function refreshDisplay() {
+        if (!ctx || !inkCanvas) return;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. 背景：PPT 模式下保持透明，让底层 PowerPoint 预览透出；否则黑底
+        if (!isPPTMode) {
+            ctx.fillStyle = '#0f0f0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 2. 图片
+        getCurrentPageImages().forEach(imgObj => {
+            ctx.drawImage(imgObj.img, imgObj.x, imgObj.y, imgObj.w, imgObj.h);
+        });
+
+        // 4. 笔迹
+        ctx.drawImage(inkCanvas, 0, 0);
+
+        ctx.restore();
+
+        // 5. 选中图片的角点
+        if (selectMode && selectedImageId) {
+            const sel = getCurrentPageImages().find(im => im.id === selectedImageId);
+            if (sel) {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.strokeStyle = '#1FAA59';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+                const corners = [
+                    [sel.x, sel.y],
+                    [sel.x + sel.w, sel.y],
+                    [sel.x + sel.w, sel.y + sel.h],
+                    [sel.x, sel.y + sel.h]
+                ];
+                corners.forEach(c => {
+                    ctx.fillStyle = '#1FAA59';
+                    ctx.beginPath();
+                    ctx.arc(c[0], c[1], 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = 'white';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+        }
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+        const paragraphs = text.split('\n');
+        let yy = y;
+        for (let p of paragraphs) {
+            let line = '';
+            for (let i = 0; i < p.length; i++) {
+                const testLine = line + p[i];
+                if (context.measureText(testLine).width > maxWidth && line !== '') {
+                    context.fillText(line, x, yy);
+                    line = p[i];
+                    yy += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            context.fillText(line, x, yy);
+            yy += lineHeight;
+        }
+    }
+
+
+    /* ============================================================
+       绘画
+    ============================================================ */
+    function beginStroke(p) {
+        p.started = true;
+        p.lastX = p.x;
+        p.lastY = p.y;
+        inkCtx.save();
+        if (p.tool === 'eraser') {
+            inkCtx.globalCompositeOperation = 'destination-out';
+            inkCtx.strokeStyle = 'rgba(0,0,0,1)';
+            inkCtx.lineWidth = p.width;
+        } else {
+            inkCtx.globalCompositeOperation = 'source-over';
+            inkCtx.strokeStyle = p.color;
+            inkCtx.lineWidth = p.width;
+        }
+        inkCtx.beginPath();
+        inkCtx.moveTo(p.x, p.y);
+    }
+
+    function continueStroke(p) {
+        if (!p.started) return;
+        inkCtx.beginPath();
+        inkCtx.moveTo(p.lastX, p.lastY);
+        inkCtx.lineTo(p.x, p.y);
+        inkCtx.stroke();
+        p.lastX = p.x;
+        p.lastY = p.y;
+    }
+
+    function endStroke(p) {
+        if (p.started) {
+            inkCtx.restore();
+            p.started = false;
+        }
+    }
+
+
+    /* ============================================================
+       撤销
+    ============================================================ */
+    function saveUndoState() {
+        const imageData = inkCtx.getImageData(0, 0, inkCanvas.width, inkCanvas.height);
+        undoStack.push({
+            page: currentPage,
+            imageData: imageData,
+            images: getCurrentPageImages().map(im => ({ id:im.id, x:im.x, y:im.y, w:im.w, h:im.h }))
+        });
+        if (undoStack.length > 20) undoStack.shift();
+    }
+
+    function undo() {
+        if (undoStack.length === 0) return;
+        const state = undoStack.pop();
+        if (state.page !== currentPage) return;
+        inkCtx.save();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        inkCtx.putImageData(state.imageData, 0, 0);
+        inkCtx.restore();
+        const imgs = getCurrentPageImages();
+        state.images.forEach(saved => {
+            const im = imgs.find(i => i.id === saved.id);
+            if (im) { im.x = saved.x; im.y = saved.y; im.w = saved.w; im.h = saved.h; }
+        });
+        refreshDisplay();
+        saveInkToMap();
+    }
+
+    function clearInk() {
+        saveUndoState();
+        inkCtx.save();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        inkCtx.restore();
+        saveInkToMap();
+        refreshDisplay();
+    }
+
+
+    /* ============================================================
+       页面切换
+    ============================================================ */
+    function switchPage(newPage) {
+        if (newPage < 1 || newPage > totalPages) return;
+        saveInkToMap();
+        currentPage = newPage;
+        restoreInkFromMap(currentPage);
+        refreshDisplay();
+        updatePageUI();
+        closeAllPopups();
+    }
+
+    function updatePageUI() {
+        pageInd.innerText = `${currentPage}/${totalPages}`;
+        if (!isPPTMode) {
+            nextBtn.innerText = (currentPage >= totalPages) ? '+1页' : '下一页 ▶';
+            nextBtn.disabled = false;
+            prevBtn.disabled = (currentPage <= 1);
+        } else {
+            // PPT 模式：翻页交给 PowerPoint 预览自身，白板翻页按钮禁用
+            nextBtn.innerText = 'PPT 内翻页';
+            nextBtn.disabled = true;
+            prevBtn.disabled = true;
+        }
+    }
+
+    function addNewPage() {
+        if (isPPTMode) return;
+        totalPages++;
+        switchPage(totalPages);
+    }
+
+
+    /* ============================================================
+       DOM 引用
+    ============================================================ */
+    const menuBtn = document.getElementById('menuBtn');
+    const stageBtn = document.getElementById('stageBtn');
+    const menuPanel = document.getElementById('menuPanel');
+    const selectBtn = document.getElementById('selectBtn');
+    const penBtn = document.getElementById('penBtn');
+    const eraserBtn = document.getElementById('eraserBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const penPopup = document.getElementById('penPopup');
+    const eraserPopup = document.getElementById('eraserPopup');
+    const penSizeInput = document.getElementById('penSize');
+    const eraserSizeInput = document.getElementById('eraserSize');
+    const prevBtn = document.getElementById('prevPage');
+    const nextBtn = document.getElementById('nextPage');
+    const pageInd = document.getElementById('pageIndicator');
+    const thumbPanel = document.getElementById('thumbPanel');
+    const helpModal = document.getElementById('helpModal');
+    const toast = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg, duration = 2000) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    function closeAllPopups() {
+        penPopup.classList.remove('show');
+        eraserPopup.classList.remove('show');
+        thumbPanel.classList.remove('show');
+        menuPanel.classList.remove('show');
+    }
+
+
+    /* ============================================================
+       命中检测
+    ============================================================ */
+    function hitTestImage(px, py) {
+        const images = getCurrentPageImages();
+        for (let i = images.length - 1; i >= 0; i--) {
+            const img = images[i];
+            if (px >= img.x && px <= img.x + img.w &&
+                py >= img.y && py <= img.y + img.h) {
+                return img;
+            }
+        }
+        return null;
+    }
+
+    function hitTestCorner(px, py, img) {
+        const handleSize = 20;
+        const corners = [
+            { name:'tl', x: img.x, y: img.y },
+            { name:'tr', x: img.x + img.w, y: img.y },
+            { name:'bl', x: img.x, y: img.y + img.h },
+            { name:'br', x: img.x + img.w, y: img.y + img.h }
+        ];
+        for (let c of corners) {
+            if (Math.abs(px - c.x) < handleSize && Math.abs(py - c.y) < handleSize) {
+                return c.name;
+            }
+        }
+        return null;
+    }
+
+
+    /* ============================================================
+       图片缩放（四角等比）
+    ============================================================ */
+    function computeResize(info, px, py) {
+        const dx = px - info.startX;
+        const dy = py - info.startY;
+        let newW = info.startW, newH = info.startH;
+        let newX = info.startX0, newY = info.startY0;
+        if (info.corner === 'br') { newW = info.startW + dx; newH = info.startH + dy; }
+        if (info.corner === 'tr') { newW = info.startW + dx; newH = info.startH - dy; newY = info.startY0 + dy; }
+        if (info.corner === 'bl') { newW = info.startW - dx; newH = info.startH + dy; newX = info.startX0 + dx; }
+        if (info.corner === 'tl') { newW = info.startW - dx; newH = info.startH - dy; newX = info.startX0 + dx; newY = info.startY0 + dy; }
+        const ratio = info.startW / info.startH;
+        if (newW / newH > ratio) newW = newH * ratio;
+        else newH = newW / ratio;
+        if (newW < 40 || newH < 40) return null;
+        return { newW, newH, newX, newY };
+    }
+
+
+    /* ============================================================
+       鼠标事件
+    ============================================================ */
+    function onMouseDown(e) {
+        const pos = getCanvasPoint(e.clientX, e.clientY);
+
+        if (selectMode) {
+            const images = getCurrentPageImages();
+            const selImg = images.find(im => im.id === selectedImageId);
+            if (selImg) {
+                const corner = hitTestCorner(pos.x, pos.y, selImg);
+                if (corner) {
+                    resizeImageInfo = {
+                        img: selImg, corner,
+                        startX: pos.x, startY: pos.y,
+                        startW: selImg.w, startH: selImg.h,
+                        startX0: selImg.x, startY0: selImg.y
+                    };
+                    saveUndoState();
+                    return;
+                }
+            }
+            const img = hitTestImage(pos.x, pos.y);
+            if (img) {
+                selectedImageId = img.id;
+                dragImageInfo = {
+                    img, startX: pos.x, startY: pos.y,
+                    startX0: img.x, startY0: img.y
+                };
+                saveUndoState();
+                refreshDisplay();
+                return;
+            }
+            selectedImageId = null;
+            refreshDisplay();
+            return;
+        }
+
+        mousePointer = {
+            x: pos.x, y: pos.y, lastX: pos.x, lastY: pos.y,
+            tool: currentTool,
+            color: penColor,
+            width: currentTool === 'pen' ? penSize : eraserSize,
+            started: false
+        };
+        mouseDown = true;
+        beginStroke(mousePointer);
+        saveUndoState();
+    }
+
+    function onMouseMove(e) {
+        const pos = getCanvasPoint(e.clientX, e.clientY);
+
+        if (dragImageInfo) {
+            dragImageInfo.img.x = dragImageInfo.startX0 + (pos.x - dragImageInfo.startX);
+            dragImageInfo.img.y = dragImageInfo.startY0 + (pos.y - dragImageInfo.startY);
+            refreshDisplay();
+            return;
+        }
+        if (resizeImageInfo) {
+            const res = computeResize(resizeImageInfo, pos.x, pos.y);
+            if (res) {
+                resizeImageInfo.img.w = res.newW;
+                resizeImageInfo.img.h = res.newH;
+                resizeImageInfo.img.x = res.newX;
+                resizeImageInfo.img.y = res.newY;
+                refreshDisplay();
+            }
+            return;
+        }
+        if (!mouseDown || !mousePointer) return;
+        mousePointer.x = pos.x;
+        mousePointer.y = pos.y;
+        continueStroke(mousePointer);
+        refreshDisplay();
+    }
+
+    function onMouseUp() {
+        if (dragImageInfo) { dragImageInfo = null; return; }
+        if (resizeImageInfo) { resizeImageInfo = null; return; }
+        if (mouseDown && mousePointer) {
+            endStroke(mousePointer);
+            mouseDown = false;
+            mousePointer = null;
+            saveInkToMap();
+            refreshDisplay();
+        }
+    }
+
+
+    /* ============================================================
+       触摸事件
+    ============================================================ */
+    function onTouchStart(e) {
+        e.preventDefault();
+
+        // 选择模式
+        if (selectMode) {
+            if (e.touches.length === 1) {
+                const t = e.touches[0];
+                const pos = getCanvasPoint(t.clientX, t.clientY);
+                const images = getCurrentPageImages();
+                const selImg = images.find(im => im.id === selectedImageId);
+                if (selImg) {
+                    const corner = hitTestCorner(pos.x, pos.y, selImg);
+                    if (corner) {
+                        resizeImageInfo = {
+                            img: selImg, corner,
+                            startX: pos.x, startY: pos.y,
+                            startW: selImg.w, startH: selImg.h,
+                            startX0: selImg.x, startY0: selImg.y
+                        };
+                        saveUndoState();
+                        return;
+                    }
+                }
+                const img = hitTestImage(pos.x, pos.y);
+                if (img) {
+                    selectedImageId = img.id;
+                    dragImageInfo = {
+                        img, startX: pos.x, startY: pos.y,
+                        startX0: img.x, startY0: img.y
+                    };
+                    saveUndoState();
+                    refreshDisplay();
+                    return;
+                }
+                selectedImageId = null;
+                refreshDisplay();
+                return;
+            }
+            return;
+        }
+
+        // 画笔模式：单指或多指同时书写
+        for (let i = 0; i < e.touches.length; i++) {
+            const t = e.touches[i];
+            if (touchPoints.has(t.identifier)) continue;
+            const pos = getCanvasPoint(t.clientX, t.clientY);
+            const p = {
+                id: t.identifier,
+                x: pos.x, y: pos.y, lastX: pos.x, lastY: pos.y,
+                tool: currentTool,
+                color: penColor,
+                width: currentTool === 'pen' ? penSize : eraserSize,
+                started: false
+            };
+            touchPoints.set(t.identifier, p);
+            beginStroke(p);
+        }
+        saveUndoState();
+    }
+
+    function onTouchMove(e) {
+        e.preventDefault();
+
+        for (let i = 0; i < e.touches.length; i++) {
+            const t = e.touches[i];
+            const pos = getCanvasPoint(t.clientX, t.clientY);
+
+            if (selectMode) {
+                if (dragImageInfo) {
+                    dragImageInfo.img.x = dragImageInfo.startX0 + (pos.x - dragImageInfo.startX);
+                    dragImageInfo.img.y = dragImageInfo.startY0 + (pos.y - dragImageInfo.startY);
+                    refreshDisplay();
+                } else if (resizeImageInfo) {
+                    const res = computeResize(resizeImageInfo, pos.x, pos.y);
+                    if (res) {
+                        resizeImageInfo.img.w = res.newW;
+                        resizeImageInfo.img.h = res.newH;
+                        resizeImageInfo.img.x = res.newX;
+                        resizeImageInfo.img.y = res.newY;
+                        refreshDisplay();
+                    }
+                }
+                continue;
+            }
+
+            const p = touchPoints.get(t.identifier);
+            if (!p) continue;
+            p.x = pos.x;
+            p.y = pos.y;
+            continueStroke(p);
+        }
+        refreshDisplay();
+    }
+
+    function onTouchEnd(e) {
+        e.preventDefault();
+
+        if (selectMode) {
+            dragImageInfo = null;
+            resizeImageInfo = null;
+            if (e.touches.length === 0) refreshDisplay();
+            return;
+        }
+
+        const stillOnScreen = new Set();
+        for (let i = 0; i < e.touches.length; i++) stillOnScreen.add(e.touches[i].identifier);
+
+        touchPoints.forEach((p, id) => {
+            if (!stillOnScreen.has(id)) {
+                endStroke(p);
+                touchPoints.delete(id);
+            }
+        });
+
+        if (e.touches.length === 0) {
+            saveInkToMap();
+            refreshDisplay();
+        }
+    }
+
+
+    /* ============================================================
+       初始化
+    ============================================================ */
+    function initCanvas() {
+        canvas = document.getElementById('boardCanvas');
+        ctx = canvas.getContext('2d', { alpha: true });
+        resizeCanvas();
+        ensureInkCanvas();
+        refreshDisplay();
+
+        canvas.addEventListener('mousedown', onMouseDown);
+        canvas.addEventListener('mousemove', onMouseMove);
+        canvas.addEventListener('mouseup', onMouseUp);
+        canvas.addEventListener('mouseleave', onMouseUp);
+
+        canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+        canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+        canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+        canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    }
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        pagesInk.clear();
+        ensureInkCanvas();
+        restoreInkFromMap(currentPage);
+        refreshDisplay();
+    }
+
+
+    /* ============================================================
+       PPT 在线预览（微软 PowerPoint Web Viewer）
+       预览层在最底，笔迹 canvas 在其上，按钮在最上
+    ============================================================ */
+    const PPT_LAYER = document.getElementById('pptLayer');
+    const PPT_IFRAME = document.getElementById('pptIframe');
+    const PPT_FLOATBAR = document.getElementById('pptFloatbar');
+    const PPT_MODAL = document.getElementById('pptModal');
+    const PPT_URL_INPUT = document.getElementById('pptUrlInput');
+    const PPT_FILE_INPUT = document.getElementById('pptFileInput');
+    const PPT_TIP = document.getElementById('pptTip');
+
+    // 微软在线预览：src 必须是公网可访问的 .ppt/.pptx 直链
+    function buildOfficeEmbedUrl(fileUrl) {
+        return 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(fileUrl) + '&w=1440&h=900';
+    }
+
+    function loadPPT(url, isTemp) {
+        if (!/^https?:\/\//i.test(url)) {
+            showToast('请输入以 http:// 或 https:// 开头的链接', 3000);
+            return;
+        }
+        pptSourceUrl = url;
+        pptTempUploaded = !!isTemp;
+        PPT_IFRAME.src = buildOfficeEmbedUrl(url);
+        isPPTMode = true;
+        // PPT 底是白色，白色笔迹看不见 → 自动换成醒目的红色；记下原笔色供退出恢复
+        if (penColorBeforePPT === null) penColorBeforePPT = penColor;
+        penColor = '#ff2d2d';
+        setPPTInteractive(false);
+        // 进入 PPT 模式：单一笔迹层铺在预览上，重置页码与笔迹
+        totalPages = 1;
+        currentPage = 1;
+        pagesInk.clear();
+        pageImages.clear();
+        pageText.clear();
+        restoreInkFromMap(1);
+        PPT_LAYER.classList.add('show');
+        PPT_FLOATBAR.classList.add('show');
+        closePPTModal();
+        refreshDisplay();
+        updatePageUI();
+        showToast(isTemp ? 'PPT 已临时上传，1 小时后自动删除' : 'PPT 预览已加载，可直接书写', 3500);
+    }
+
+    function closePPT() {
+        PPT_IFRAME.src = 'about:blank';
+        PPT_LAYER.classList.remove('show');
+        PPT_FLOATBAR.classList.remove('show');
+        isPPTMode = false;
+        setPPTInteractive(false);
+        if (penColorBeforePPT !== null) { penColor = penColorBeforePPT; penColorBeforePPT = null; }
+        canvas.style.pointerEvents = '';
+        pptSourceUrl = '';
+        pptTempUploaded = false;
+        totalPages = 1;
+        currentPage = 1;
+        pagesInk.clear();
+        pageImages.clear();
+        pageText.clear();
+        restoreInkFromMap(1);
+        refreshDisplay();
+        updatePageUI();
+    }
+
+    function openPPTModal() {
+        PPT_MODAL.classList.add('show');
+        setTimeout(() => PPT_URL_INPUT.focus(), 60);
+    }
+    function closePPTModal() { PPT_MODAL.classList.remove('show'); }
+
+    // 批注模式(false)：canvas 盖在预览上接收笔迹；翻页模式(true)：canvas 穿透，可操作 PPT 自带控件
+    function setPPTInteractive(interactive) {
+        if (!canvas) return;
+        canvas.style.pointerEvents = interactive ? 'none' : '';
+        const btn = document.getElementById('pptModeToggle');
+        if (btn) btn.textContent = interactive ? '👆 翻页中' : '✏️ 批注中';
+    }
+
+    // 本机上传 → 临时托管（litterbox，1h 自动过期）→ 拿公网直链 → 微软预览
+    async function uploadPptTemp(file) {
+        PPT_TIP.textContent = '正在上传（临时托管，仅保留 1 小时）…';
+        try {
+            const fd = new FormData();
+            fd.append('reqtype', 'fileupload');
+            fd.append('time', '1h');
+            fd.append('fileToUpload', file, file.name);
+            const res = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: fd });
+            const text = (await res.text()).trim();
+            if (!/^https?:\/\//i.test(text)) throw new Error(text || '上传失败');
+            return text;
+        } catch (e) {
+            throw new Error('临时上传失败：' + e.message + '（可改用「粘贴公开链接」，或把课件传到自己的 OneDrive/网盘后贴链接）');
+        } finally {
+            PPT_TIP.textContent = '提示：链接需为公网可直接访问的 .ppt/.pptx 文件（如 OneDrive、仓库 Raw 链接）。本机上传使用临时托管，文件 1 小时后自动删除，我们不会保留。';
+        }
+    }
+
+    /* ============================================================
+       保存（黑底合成，修复擦除处变白）
+    ============================================================ */
+    function exportPageAsDataURL(page) {
+        const temp = document.createElement('canvas');
+        temp.width = canvas.width;
+        temp.height = canvas.height;
+        const tctx = temp.getContext('2d');
+        tctx.fillStyle = '#0f0f0f';
+        tctx.fillRect(0, 0, temp.width, temp.height);
+        (pageImages.get(page) || []).forEach(im => tctx.drawImage(im.img, im.x, im.y, im.w, im.h));
+        const ink = pagesInk.get(page);
+        if (ink) {
+            const tmpInk = document.createElement('canvas');
+            tmpInk.width = temp.width;
+            tmpInk.height = temp.height;
+            tmpInk.getContext('2d').putImageData(ink, 0, 0);
+            tctx.drawImage(tmpInk, 0, 0);
+        }
+        return temp.toDataURL('image/png');
+    }
+
+    function saveSinglePage() {
+        saveInkToMap();
+        const dataURL = exportPageAsDataURL(currentPage);
+        const link = document.createElement('a');
+        link.download = `HL5-${currentPage}页.png`;
+        link.href = dataURL;
+        link.click();
+    }
+
+    async function saveAllPagesAsZip() {
+        if (!window.JSZip) { alert('JSZip未加载'); return; }
+        saveInkToMap();
+        const zip = new JSZip();
+        for (let page = 1; page <= totalPages; page++) {
+            const dataURL = exportPageAsDataURL(page);
+            const base64 = dataURL.split(',')[1];
+            zip.file(`第${page}页.png`, base64, { base64: true });
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(content);
+        a.download = `HL5全页.zip`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+
+
+    /* ============================================================
+       帮助
+    ============================================================ */
+    function copyEmail() {
+        const email = 'Ineedyourhelpofweb@163.com';
+        const done = () => {
+            const box = document.getElementById('emailBox');
+            box.classList.add('copied');
+            box.innerHTML = '✅ 已复制到剪贴板！';
+            setTimeout(() => {
+                box.classList.remove('copied');
+                box.innerHTML = '📧 Ineedyourhelpofweb@163.com';
+            }, 2000);
+        };
+        navigator.clipboard.writeText(email).then(done).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = email;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            done();
+        });
+    }
+    function closeHelp() { helpModal.classList.remove('show'); }
+
+    function beforeUnloadHandler(e) {
+        e.preventDefault();
+        e.returnValue = '如果您有重要内容，记得先保存哦～';
+        return e.returnValue;
+    }
+
+
+    /* ============================================================
+       UI 绑定
+    ============================================================ */
+    function bindUIEvents() {
+        menuBtn.onclick = (e) => {
+            e.stopPropagation();
+            closeAllPopups();
+            menuPanel.classList.toggle('show');
+        };
+        stageBtn.onclick = (e) => {
+            e.stopPropagation();
+            window.open('stage.html', 'hl5_stage');
+        };
+
+        document.querySelectorAll('.menu-item[data-action]').forEach(item => {
+            item.onclick = (e) => {
+                e.stopPropagation();
+                const action = item.dataset.action;
+                switch(action) {
+                    case 'saveSingle': saveSinglePage(); break;
+                    case 'saveAll': saveAllPagesAsZip(); break;
+                    case 'open': openPPTModal(); break;
+                    case 'closePpt': if (isPPTMode) closePPT(); else showToast('当前没有 PPT 预览'); break;
+                    case 'help': helpModal.classList.add('show'); break;
+                    case 'about': alert('HL5 白板 · 授课器 v7.1.0\n微软在线预览 PPT + 笔迹批注、多指书写、图片缩放、展台联动\nPPT 预览画面受跨域限制，保存图片仅含笔迹与白板内容'); break;
+                }
+                menuPanel.classList.remove('show');
+            };
+        });
+        document.addEventListener('click', (e) => {
+            if (!menuPanel.contains(e.target) && e.target !== menuBtn) menuPanel.classList.remove('show');
+        });
+
+        selectBtn.onclick = () => {
+            selectMode = !selectMode;
+            selectBtn.classList.toggle('active', selectMode);
+            if (selectMode) {
+                canvas.style.cursor = 'grab';
+                penBtn.classList.remove('active');
+                eraserBtn.classList.remove('active');
+            } else {
+                canvas.style.cursor = 'crosshair';
+                selectedImageId = null;
+                refreshDisplay();
+            }
+        };
+
+        penBtn.onclick = () => {
+            currentTool = 'pen'; selectMode = false;
+            selectBtn.classList.remove('active');
+            penBtn.classList.add('active'); eraserBtn.classList.remove('active');
+            canvas.style.cursor = 'crosshair';
+            closeAllPopups();
+        };
+        penBtn.ondblclick = (e) => { e.stopPropagation(); penPopup.classList.toggle('show'); eraserPopup.classList.remove('show'); };
+
+        eraserBtn.onclick = () => {
+            currentTool = 'eraser'; selectMode = false;
+            selectBtn.classList.remove('active');
+            eraserBtn.classList.add('active'); penBtn.classList.remove('active');
+            canvas.style.cursor = 'crosshair';
+            closeAllPopups();
+        };
+        eraserBtn.ondblclick = (e) => { e.stopPropagation(); eraserPopup.classList.toggle('show'); penPopup.classList.remove('show'); };
+
+        document.querySelectorAll('.color-option').forEach(opt => {
+            opt.onclick = () => {
+                penColor = opt.dataset.color;
+                currentTool = 'pen';
+                penBtn.classList.add('active'); eraserBtn.classList.remove('active');
+                penPopup.classList.remove('show');
+            };
+        });
+        penSizeInput.oninput = (e) => { penSize = parseInt(e.target.value); };
+        eraserSizeInput.oninput = (e) => {
+            const val = parseInt(e.target.value);
+            eraserSize = val;
+            if (val >= 100) { clearInk(); eraserSizeInput.value = 20; eraserSize = 20; }
+        };
+
+        undoBtn.onclick = () => undo();
+
+        prevBtn.onclick = () => { if(currentPage>1) switchPage(currentPage-1); };
+        nextBtn.onclick = () => {
+            if(isPPTMode) { if(currentPage<totalPages) switchPage(currentPage+1); }
+            else { if(currentPage>=totalPages) addNewPage(); else switchPage(currentPage+1); }
+        };
+        pageInd.onclick = (e) => {
+            e.stopPropagation();
+            thumbPanel.classList.toggle('show');
+            thumbPanel.innerHTML = '';
+            for(let i=1;i<=totalPages;i++){
+                const div = document.createElement('div');
+                div.className = 'thumb-item' + (i===currentPage?' active':'');
+                div.innerText = `第${i}页`;
+                div.onclick = () => { switchPage(i); thumbPanel.classList.remove('show'); };
+                thumbPanel.appendChild(div);
+            }
+        };
+        document.addEventListener('click', (e) => {
+            if(!thumbPanel.contains(e.target) && e.target !== pageInd) thumbPanel.classList.remove('show');
+        });
+
+        helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
+        window.addEventListener('beforeunload', beforeUnloadHandler);
+        window.addEventListener('resize', resizeCanvas);
+
+        // ---- PPT 在线预览事件 ----
+        document.getElementById('pptGoBtn').onclick = () => {
+            const url = PPT_URL_INPUT.value.trim();
+            if (!url) { showToast('请先粘贴 PPT 链接'); return; }
+            loadPPT(url, false);
+        };
+        document.getElementById('pptFileBtn').onclick = () => PPT_FILE_INPUT.click();
+        PPT_FILE_INPUT.onchange = async (ev) => {
+            const file = ev.target.files[0];
+            if (!file) return;
+            PPT_TIP.textContent = '正在上传（临时托管，仅保留 1 小时）…';
+            try {
+                const url = await uploadPptTemp(file);
+                PPT_URL_INPUT.value = url;
+                loadPPT(url, true);
+            } catch (e) {
+                PPT_TIP.textContent = e.message;
+                showToast(e.message, 5000);
+            }
+            ev.target.value = '';
+        };
+        document.getElementById('pptCancelBtn').onclick = closePPTModal;
+        PPT_MODAL.addEventListener('click', (e) => { if (e.target === PPT_MODAL) closePPTModal(); });
+        document.getElementById('pptCloseBtn').onclick = closePPT;
+        document.getElementById('pptReloadBtn').onclick = () => { if (pptSourceUrl) { PPT_IFRAME.src = buildOfficeEmbedUrl(pptSourceUrl); showToast('已重新载入'); } };
+        document.getElementById('pptModeToggle').onclick = () => {
+            const now = canvas.style.pointerEvents === 'none';
+            setPPTInteractive(!now);
+            showToast(!now ? '翻页模式：可操作 PPT 自带控件' : '批注模式：可在 PPT 上书写', 2200);
+        };
+    }
+
+    window.copyEmail = copyEmail;
+    window.closeHelp = closeHelp;
+
+})();
+</script>
+</body>
+</html>
