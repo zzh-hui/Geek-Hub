@@ -110,6 +110,11 @@
             margin: 0 auto;
             padding: 100px 16px 10px;   /* 顶部让出空间：福字挂在最上方，标题在其下方 */
             text-align: center;
+            animation: cnyBannerIn .9s ease-out both;
+        }
+        @keyframes cnyBannerIn {
+            from { opacity: 0; transform: translateY(-16px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
         .cny-banner-title {
             font-size: clamp(1.15rem, 4.2vw, 1.7rem);
@@ -149,7 +154,8 @@
             pointer-events: none;
             transform: rotate(45deg);   /* 外框转 45° 成菱形 */
         }
-        body.cny-mode .cny-fu { display: block; animation: cnySway 3.4s ease-in-out infinite; transform-origin: top center; }
+        body.cny-mode .cny-fu { display: block; animation: cnyFuIn .7s ease-out both, cnySway 3.4s ease-in-out .7s infinite; transform-origin: top center; }
+        @keyframes cnyFuIn { from { opacity: 0; } to { opacity: 1; } }
         .cny-fu-l { left: 26px; }
         .cny-fu-r { right: 26px; }
         /* 挂绳：锚在菱形上顶点（外框旋转 45° 后，上顶点=原左上角），反向转 -45° 保持竖直 */
@@ -473,7 +479,18 @@
             var festOn = false;
             var cnyLineSaved = null;
 
+            var cnyTransTimer = null;
+            /* 开过渡：先挂 transition 类，再改 class/变量，让旧→新被动画捕获；1.2s 后撤掉 */
+            function beginCnyTransition() {
+                document.body.classList.add('cny-transition');
+                if (cnyTransTimer) clearTimeout(cnyTransTimer);
+                cnyTransTimer = setTimeout(function () {
+                    document.body.classList.remove('cny-transition');
+                    cnyTransTimer = null;
+                }, 1250);
+            }
             function enterFestival() {
+                beginCnyTransition();
                 document.body.classList.add('cny-mode');
                 $('cnyBanner').hidden = false;
                 $('musicBtn').hidden = false;
@@ -485,6 +502,7 @@
                 line.style.color = '#ffd76e';
             }
             function exitFestival() {
+                beginCnyTransition();
                 document.body.classList.remove('cny-mode');
                 $('cnyBanner').hidden = true;
                 $('musicBtn').hidden = true;

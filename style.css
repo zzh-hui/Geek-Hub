@@ -878,3 +878,26 @@ body.cny-mode .peek-page code {
 body.cny-mode .pan-ball { background: rgba(74, 20, 24, .94); border-color: rgba(255, 195, 120, .5); }
 body.cny-mode .pan-ball:hover { border-color: rgba(255, 215, 110, .85); }
 body.cny-mode .pan-ball::after { border-color: rgba(255, 195, 120, .55); }
+
+/* ===== 节庆切换过渡：零点自动切换那一瞬启用，避免首屏闪烁与硬切 ===== */
+/* 把颜色变量注册为可动画类型，让 CSS 变量本身能被 transition 插值，
+   这样 body 的渐变背景层与各卡片会一起平滑变色，而不是瞬间跳变 */
+@property --bg-base       { syntax: '<color>'; inherits: true; initial-value: #0f172a; }
+@property --bg-deep       { syntax: '<color>'; inherits: true; initial-value: #1e1b4b; }
+@property --card-bg       { syntax: '<color>'; inherits: true; initial-value: rgba(30, 41, 59, 0.7); }
+@property --card-bg-solid { syntax: '<color>'; inherits: true; initial-value: #1e293b; }
+@property --card-border   { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.1); }
+@property --text-muted    { syntax: '<color>'; inherits: true; initial-value: #94a3b8; }
+/* 切换瞬间由 JS 临时挂 .cny-transition，1.2s 后移除，平时不影响首屏 */
+body.cny-transition {
+    transition: --bg-base 1s ease, --bg-deep 1s ease, --card-bg 1s ease,
+                --card-bg-solid 1s ease, --card-border 1s ease, --text-muted 1s ease,
+                background-color 1s ease, color 1s ease;
+}
+body.cny-transition .profile-card,
+body.cny-transition .project-card,
+body.cny-transition .drive-card,
+body.cny-transition .card,
+body.cny-transition .stat {
+    transition: background-color 1s ease, border-color 1s ease, color 1s ease;
+}
