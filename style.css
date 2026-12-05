@@ -836,3 +836,45 @@ body.cny-mode .peek-page code {
     background: rgba(255, 215, 110, 0.12);
     color: #ffe6a8;
 }
+
+/* ===== Git Drive 最小化悬浮球（全站共用：SPA 切页只换 body，故样式必须放公共 CSS） ===== */
+.pan-ball {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    display: none;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 15px 9px 11px;
+    border-radius: 999px;
+    background: rgba(26, 32, 44, .94);
+    border: 1px solid rgba(76, 194, 255, .38);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .5);
+    color: #e8f3ff;
+    text-decoration: none;
+    font-size: .82rem;
+    z-index: 999;
+    backdrop-filter: blur(10px);
+    transition: transform .18s, border-color .18s;
+}
+.pan-ball.show { display: flex; animation: pb-in .28s ease-out; }
+.pan-ball:hover { transform: translateY(-2px); border-color: rgba(76, 194, 255, .8); }
+.pan-ball svg { width: 24px; height: 24px; flex: 0 0 auto; }
+.pan-ball .pb-t { line-height: 1.2; }
+.pan-ball .pb-t b { display: block; font-size: .8rem; font-weight: 600; color: #e8f3ff; }
+.pan-ball .pb-t i { display: block; font-style: normal; font-size: .68rem; color: #8fa3b8; text-decoration: none; }
+.pan-ball::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 999px;
+    border: 1px solid rgba(76, 194, 255, .5);
+    opacity: 0;
+    animation: pb-pulse 2.6s ease-out infinite;
+}
+@keyframes pb-in { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes pb-pulse { 0% { opacity: .5; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18); } }
+@media (max-width: 480px) { .pan-ball { right: 12px; bottom: 12px; padding: 8px 13px 8px 10px; } }
+body.cny-mode .pan-ball { background: rgba(74, 20, 24, .94); border-color: rgba(255, 195, 120, .5); }
+body.cny-mode .pan-ball:hover { border-color: rgba(255, 215, 110, .85); }
+body.cny-mode .pan-ball::after { border-color: rgba(255, 195, 120, .55); }
