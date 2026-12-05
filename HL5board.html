@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>HL5 白板 · 授课器 v7.1.0 - Geek-Hub</title>
+    <title>HL5 白板 · 授课器 v7.2.0 - Geek-Hub</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -47,13 +47,7 @@
             overscroll-behavior: none;
         }
 
-        /* PowerPoint 在线预览层：铺满画布、位于笔迹(canvas)与所有按钮之下 */
-        #pptLayer {
-            position:absolute; top:0; left:0; width:100%; height:100%;
-            z-index:0; display:none; background:#1f1f1f; overflow:hidden;
-        }
-        #pptLayer.show { display:block; }
-        #pptIframe { width:100%; height:100%; border:0; display:block; background:#fff; }
+        /* PPT 幻灯片由自研引擎直接绘制在 boardCanvas 上（黑底 → 幻灯片 → 图片 → 笔迹），无需独立图层 */
         /* PPT 浮层工具条（关闭预览 / 重新载入），位于按钮同层 */
         .ppt-floatbar {
             position:absolute; top:16px; left:16px; z-index:26;
@@ -268,10 +262,8 @@
     </div>
 
     <div id="mainUI">
-        <!-- PowerPoint 在线预览：位于最底层，笔迹画在它上面 -->
-        <div id="pptLayer"><iframe id="pptIframe" title="PowerPoint 在线预览" allowfullscreen></iframe></div>
+        <!-- PPT 幻灯片由自研渲染引擎直接画在 boardCanvas 上（见 drawSlide），笔迹天然位于其上层 -->
         <div class="ppt-floatbar" id="pptFloatbar">
-            <button id="pptModeToggle" title="切换：批注(画笔) / 翻页(操作PPT)">✏️ 批注中</button>
             <button id="pptReloadBtn">🔄 重新载入</button>
             <button id="pptCloseBtn">✕ 关闭预览</button>
         </div>
@@ -283,11 +275,11 @@
             <div class="menu-panel" id="menuPanel">
                 <div class="menu-item" data-action="saveSingle">📷 保存单页为图片</div>
                 <div class="menu-item" data-action="saveAll">📦 保存所有页为ZIP</div>
-                <div class="menu-item" data-action="open">🌐 打开在线 PPT 课件</div>
+                <div class="menu-item" data-action="open">📂 打开 PPT 课件</div>
                 <div class="menu-item" data-action="closePpt">✕ 关闭 PPT 预览</div>
                 <div class="menu-item" data-action="help">🆘 帮助 / 建议</div>
                 <div class="menu-item" data-action="about">关于</div>
-                <div class="menu-item version">7.1.0</div>
+                <div class="menu-item version">7.2.0</div>
             </div>
         </div>
 
@@ -336,16 +328,18 @@
 
     <div class="ppt-modal" id="pptModal">
         <div class="pm-box">
-            <h3>🌐 打开在线 PPT 课件</h3>
-            <p>粘贴一个 PPT / PPTX 的公开链接，或直接从本机上传（临时托管，1 小时后自动删除）。加载后可在 PPT 画面上直接书写批注。</p>
-            <input type="text" id="pptUrlInput" placeholder="https://.../课件.pptx" autocomplete="off">
+            <h3>📂 打开 PPT 课件</h3>
+            <p>选择本机的 PPT 文件，或粘贴一个 .pptx 直链。加载后可直接在幻灯片上书写批注、翻页，每一页的笔迹自动分开保存。</p>
             <div class="pm-actions">
-                <button class="pm-go" id="pptGoBtn">加载预览</button>
-                <button class="pm-file" id="pptFileBtn">📂 上传本地 PPT</button>
+                <button class="pm-go" id="pptFileBtn">📂 选择本地 PPT（推荐）</button>
+            </div>
+            <input type="text" id="pptUrlInput" placeholder="或粘贴 .pptx 文件直链（https://…）" autocomplete="off">
+            <div class="pm-actions">
+                <button class="pm-file" id="pptGoBtn">🌐 从链接加载</button>
                 <button class="pm-cancel" id="pptCancelBtn">取消</button>
             </div>
-            <input type="file" id="pptFileInput" accept=".ppt,.pptx" style="display:none">
-            <div class="pm-tip" id="pptTip">提示：链接需为公网可直接访问的 .ppt/.pptx 文件（如 OneDrive、仓库 Raw 链接）。本机上传使用临时托管，文件 1 小时后自动删除，我们不会保留。</div>
+            <input type="file" id="pptFileInput" accept=".pptx" style="display:none">
+            <div class="pm-tip" id="pptTip">本地文件在浏览器内直接解析，不会上传到任何服务器。仅支持 .pptx 格式（PowerPoint 2007+）；老版 .ppt 请先在 PowerPoint 里「另存为 .pptx」。</div>
         </div>
     </div>
 
@@ -369,6 +363,7 @@
 
     <div class="toast" id="toast"></div>
 
+<script src="assets/pptx-engine.js"></script>
 <script>
 (function(){
     'use strict';
@@ -409,8 +404,11 @@
     const pageText = new Map();
     let currentPage = 1, totalPages = 1;
     let isPPTMode = false;
-    let pptSourceUrl = '';          // 当前 PPT 预览的公网直链
-    let pptTempUploaded = false;    // 是否为本机临时上传（用于提示）
+    let pptDeck = null;             // 自研引擎解析出的 PPT 数据
+    let pptBuffer = null;           // 原始文件字节（供「重新载入」）
+    let pptFileName = '';
+    let pptFadeEnd = 0;             // 换页过渡动画结束时间戳
+    const PPT_FADE_MS = 280;
     let penColorBeforePPT = null;   // 进入 PPT 前的笔色，退出时恢复
 
     let currentTool = 'pen';
@@ -534,11 +532,12 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // 1. 背景：PPT 模式下保持透明，让底层 PowerPoint 预览透出；否则黑底
-        if (!isPPTMode) {
-            ctx.fillStyle = '#0f0f0f';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
+        // 1. 背景：统一深色底；PPT 模式随后叠加幻灯片画面（笔迹永远在上层）
+        ctx.fillStyle = '#0f0f0f';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 1.5 PPT 幻灯片（自研引擎直接绘制，位于图片与笔迹之下）
+        if (isPPTMode && pptDeck) drawPPTSlide(ctx, canvas.width, canvas.height);
 
         // 2. 图片
         getCurrentPageImages().forEach(imgObj => {
@@ -689,6 +688,7 @@
         saveInkToMap();
         currentPage = newPage;
         restoreInkFromMap(currentPage);
+        if (isPPTMode) pptFadeEnd = performance.now() + PPT_FADE_MS; // 换页淡入过渡
         refreshDisplay();
         updatePageUI();
         closeAllPopups();
@@ -701,10 +701,10 @@
             nextBtn.disabled = false;
             prevBtn.disabled = (currentPage <= 1);
         } else {
-            // PPT 模式：翻页交给 PowerPoint 预览自身，白板翻页按钮禁用
-            nextBtn.innerText = 'PPT 内翻页';
-            nextBtn.disabled = true;
-            prevBtn.disabled = true;
+            // PPT 模式：翻页由自研引擎接管，与幻灯片完全同步
+            nextBtn.innerText = (currentPage >= totalPages) ? 'PPT 尾页' : '下一页 ▶';
+            nextBtn.disabled = (currentPage >= totalPages);
+            prevBtn.disabled = (currentPage <= 1);
         }
     }
 
@@ -1051,68 +1051,65 @@
 
 
     /* ============================================================
-       PPT 在线预览（微软 PowerPoint Web Viewer）
-       预览层在最底，笔迹 canvas 在其上，按钮在最上
+       PPT 课件（自研 PPTX 渲染引擎，幻灯片直接绘制在画布上）
+       绘制顺序：深色底 → 幻灯片 → 展台图片 → 笔迹，笔迹天然置顶
     ============================================================ */
-    const PPT_LAYER = document.getElementById('pptLayer');
-    const PPT_IFRAME = document.getElementById('pptIframe');
     const PPT_FLOATBAR = document.getElementById('pptFloatbar');
     const PPT_MODAL = document.getElementById('pptModal');
     const PPT_URL_INPUT = document.getElementById('pptUrlInput');
     const PPT_FILE_INPUT = document.getElementById('pptFileInput');
     const PPT_TIP = document.getElementById('pptTip');
 
-    // 微软在线预览：src 必须是公网可访问的 .ppt/.pptx 直链
-    function buildOfficeEmbedUrl(fileUrl) {
-        return 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(fileUrl) + '&w=1440&h=900';
+    // 带淡入过渡地绘制当前幻灯片（换页不硬切）
+    function drawPPTSlide(c, w, h) {
+        if (!pptDeck || !window.PPTXEngine) return;
+        let alpha = 1;
+        const now = performance.now();
+        if (pptFadeEnd && now < pptFadeEnd) {
+            alpha = 1 - (pptFadeEnd - now) / PPT_FADE_MS;
+            requestAnimationFrame(refreshDisplay);
+        } else if (pptFadeEnd) {
+            pptFadeEnd = 0;
+        }
+        c.save();
+        c.globalAlpha = alpha;
+        PPTXEngine.drawSlide(pptDeck, currentPage - 1, c, 0, 0, w, h);
+        c.restore();
     }
 
-    function loadPPT(url, isTemp) {
-        if (!/^https?:\/\//i.test(url)) {
-            showToast('请输入以 http:// 或 https:// 开头的链接', 3000);
-            return;
-        }
-        pptSourceUrl = url;
-        pptTempUploaded = !!isTemp;
-        PPT_IFRAME.src = buildOfficeEmbedUrl(url);
+    function enterPPTMode() {
+        if (!pptDeck) return;
         isPPTMode = true;
-        // PPT 底是白色，白色笔迹看不见 → 自动换成醒目的红色；记下原笔色供退出恢复
+        // 幻灯片底色偏白，白色笔迹看不见 → 自动换成醒目的红色；记下原笔色供退出恢复
         if (penColorBeforePPT === null) penColorBeforePPT = penColor;
         penColor = '#ff2d2d';
-        setPPTInteractive(false);
-        // 进入 PPT 模式：单一笔迹层铺在预览上，重置页码与笔迹
-        totalPages = 1;
+        totalPages = pptDeck.count;
         currentPage = 1;
         pagesInk.clear();
         pageImages.clear();
         pageText.clear();
+        undoStack.length = 0;
         restoreInkFromMap(1);
-        PPT_LAYER.classList.add('show');
         PPT_FLOATBAR.classList.add('show');
-        closePPTModal();
+        pptFadeEnd = performance.now() + PPT_FADE_MS;
         refreshDisplay();
         updatePageUI();
-        showToast(isTemp ? 'PPT 已临时上传，1 小时后自动删除' : 'PPT 预览已加载，可直接书写', 3500);
     }
 
     function closePPT() {
-        PPT_IFRAME.src = 'about:blank';
-        PPT_LAYER.classList.remove('show');
-        PPT_FLOATBAR.classList.remove('show');
         isPPTMode = false;
-        setPPTInteractive(false);
+        PPT_FLOATBAR.classList.remove('show');
         if (penColorBeforePPT !== null) { penColor = penColorBeforePPT; penColorBeforePPT = null; }
-        canvas.style.pointerEvents = '';
-        pptSourceUrl = '';
-        pptTempUploaded = false;
         totalPages = 1;
         currentPage = 1;
         pagesInk.clear();
         pageImages.clear();
         pageText.clear();
+        undoStack.length = 0;
         restoreInkFromMap(1);
         refreshDisplay();
         updatePageUI();
+        showToast('已关闭 PPT 预览');
     }
 
     function openPPTModal() {
@@ -1121,31 +1118,47 @@
     }
     function closePPTModal() { PPT_MODAL.classList.remove('show'); }
 
-    // 批注模式(false)：canvas 盖在预览上接收笔迹；翻页模式(true)：canvas 穿透，可操作 PPT 自带控件
-    function setPPTInteractive(interactive) {
-        if (!canvas) return;
-        canvas.style.pointerEvents = interactive ? 'none' : '';
-        const btn = document.getElementById('pptModeToggle');
-        if (btn) btn.textContent = interactive ? '👆 翻页中' : '✏️ 批注中';
+    // 解析并打开 PPT（本地文件字节 / 链接下载字节均可），全程不离开浏览器
+    async function openPptFromBuffer(buffer, name) {
+        PPT_TIP.textContent = '正在解析「' + name + '」…';
+        try {
+            const deck = await PPTXEngine.parse(buffer);
+            if (!deck || !deck.count) throw new Error('没找到幻灯片');
+            pptDeck = deck;
+            pptBuffer = buffer;
+            pptFileName = name;
+            enterPPTMode();
+            closePPTModal();
+            showToast('已打开「' + name + '」共 ' + deck.count + ' 页 · 方向键 / 翻页按钮直接翻页', 4000);
+        } catch (e) {
+            PPT_TIP.textContent = '解析失败：' + e.message;
+            showToast('解析失败：' + e.message, 5000);
+        }
     }
 
-    // 本机上传 → 临时托管（litterbox，1h 自动过期）→ 拿公网直链 → 微软预览
-    async function uploadPptTemp(file) {
-        PPT_TIP.textContent = '正在上传（临时托管，仅保留 1 小时）…';
-        try {
-            const fd = new FormData();
-            fd.append('reqtype', 'fileupload');
-            fd.append('time', '1h');
-            fd.append('fileToUpload', file, file.name);
-            const res = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: fd });
-            const text = (await res.text()).trim();
-            if (!/^https?:\/\//i.test(text)) throw new Error(text || '上传失败');
-            return text;
-        } catch (e) {
-            throw new Error('临时上传失败：' + e.message + '（可改用「粘贴公开链接」，或把课件传到自己的 OneDrive/网盘后贴链接）');
-        } finally {
-            PPT_TIP.textContent = '提示：链接需为公网可直接访问的 .ppt/.pptx 文件（如 OneDrive、仓库 Raw 链接）。本机上传使用临时托管，文件 1 小时后自动删除，我们不会保留。';
+    // 从直链加载（受对方站点跨域策略限制，失败时提示改用本地打开）
+    async function openPptFromUrl(url) {
+        if (!/^https?:\/\//i.test(url)) {
+            showToast('请输入以 http:// 或 https:// 开头的链接', 3000);
+            return;
         }
+        PPT_TIP.textContent = '正在下载链接文件…';
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const buf = await res.arrayBuffer();
+            const name = decodeURIComponent(url.split('/').pop().split('?')[0]) || '链接课件.pptx';
+            await openPptFromBuffer(buf, name);
+        } catch (e) {
+            PPT_TIP.textContent = '链接加载失败：' + e.message + '（多数网站禁止跨域读取，推荐「选择本地 PPT」）';
+            showToast('链接加载失败，推荐直接选择本地 PPT 文件', 4000);
+        }
+    }
+
+    function reloadPPT() {
+        if (!pptDeck) return;
+        enterPPTMode();
+        showToast('已重新载入');
     }
 
     /* ============================================================
@@ -1158,6 +1171,7 @@
         const tctx = temp.getContext('2d');
         tctx.fillStyle = '#0f0f0f';
         tctx.fillRect(0, 0, temp.width, temp.height);
+        if (isPPTMode && pptDeck) drawPPTSlide(tctx, temp.width, temp.height); // PPT 模式导出含幻灯片画面
         (pageImages.get(page) || []).forEach(im => tctx.drawImage(im.img, im.x, im.y, im.w, im.h));
         const ink = pagesInk.get(page);
         if (ink) {
@@ -1254,7 +1268,7 @@
                     case 'open': openPPTModal(); break;
                     case 'closePpt': if (isPPTMode) closePPT(); else showToast('当前没有 PPT 预览'); break;
                     case 'help': helpModal.classList.add('show'); break;
-                    case 'about': alert('HL5 白板 · 授课器 v7.1.0\n微软在线预览 PPT + 笔迹批注、多指书写、图片缩放、展台联动\nPPT 预览画面受跨域限制，保存图片仅含笔迹与白板内容'); break;
+                    case 'about': alert('HL5 白板 · 授课器 v7.2.0\n自研 PPTX 渲染引擎 + 笔迹批注、多指书写、图片缩放、展台联动\nPPT 文件全程留在本机浏览器内解析，不会上传到任何服务器'); break;
                 }
                 menuPanel.classList.remove('show');
             };
@@ -1337,36 +1351,46 @@
         window.addEventListener('beforeunload', beforeUnloadHandler);
         window.addEventListener('resize', resizeCanvas);
 
-        // ---- PPT 在线预览事件 ----
+        // PPT 模式键盘翻页（方向键 / 翻页键 / 空格）
+        document.addEventListener('keydown', (e) => {
+            if (!isPPTMode) return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+                e.preventDefault();
+                if (currentPage < totalPages) switchPage(currentPage + 1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+                e.preventDefault();
+                if (currentPage > 1) switchPage(currentPage - 1);
+            }
+        });
+
+        // ---- PPT 课件事件 ----
         document.getElementById('pptGoBtn').onclick = () => {
             const url = PPT_URL_INPUT.value.trim();
-            if (!url) { showToast('请先粘贴 PPT 链接'); return; }
-            loadPPT(url, false);
+            if (!url) { showToast('请先粘贴 .pptx 文件直链'); return; }
+            openPptFromUrl(url);
         };
         document.getElementById('pptFileBtn').onclick = () => PPT_FILE_INPUT.click();
-        PPT_FILE_INPUT.onchange = async (ev) => {
+        PPT_FILE_INPUT.onchange = (ev) => {
             const file = ev.target.files[0];
             if (!file) return;
-            PPT_TIP.textContent = '正在上传（临时托管，仅保留 1 小时）…';
-            try {
-                const url = await uploadPptTemp(file);
-                PPT_URL_INPUT.value = url;
-                loadPPT(url, true);
-            } catch (e) {
-                PPT_TIP.textContent = e.message;
-                showToast(e.message, 5000);
+            if (!/\.pptx$/i.test(file.name)) {
+                PPT_TIP.textContent = '仅支持 .pptx 格式；老版 .ppt 请先在 PowerPoint 里「另存为 .pptx」。';
+                showToast('仅支持 .pptx 格式（老版 .ppt 请先另存为 .pptx）', 4000);
+                ev.target.value = '';
+                return;
             }
+            const reader = new FileReader();
+            reader.onload = () => openPptFromBuffer(reader.result, file.name);
+            reader.onerror = () => showToast('读取文件失败');
+            reader.readAsArrayBuffer(file);
             ev.target.value = '';
         };
         document.getElementById('pptCancelBtn').onclick = closePPTModal;
         PPT_MODAL.addEventListener('click', (e) => { if (e.target === PPT_MODAL) closePPTModal(); });
         document.getElementById('pptCloseBtn').onclick = closePPT;
-        document.getElementById('pptReloadBtn').onclick = () => { if (pptSourceUrl) { PPT_IFRAME.src = buildOfficeEmbedUrl(pptSourceUrl); showToast('已重新载入'); } };
-        document.getElementById('pptModeToggle').onclick = () => {
-            const now = canvas.style.pointerEvents === 'none';
-            setPPTInteractive(!now);
-            showToast(!now ? '翻页模式：可操作 PPT 自带控件' : '批注模式：可在 PPT 上书写', 2200);
-        };
+        document.getElementById('pptReloadBtn').onclick = reloadPPT;
     }
 
     window.copyEmail = copyEmail;
