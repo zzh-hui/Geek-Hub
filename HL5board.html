@@ -292,7 +292,7 @@
         </div>
 
         <div class="bottom-center">
-            <button class="tool-btn" id="selectBtn" title="选择/拖动图片/缩放图片">
+            <button class="tool-btn active" id="selectBtn" title="选择/拖动图片/缩放图片">
                 <svg viewBox="0 0 24 24"><path d="M4 2l16 8-6 2-2 6-8-16z"/></svg>
                 <span>选择</span>
             </button>
@@ -419,7 +419,7 @@
     let eraserSize = 20;
     let undoStack = [];
 
-    let selectMode = false;
+    let selectMode = true;    // 打开白板即默认「选择」模式，功能栏不允许全灰
     let selectedImageId = null;
     let dragImageInfo = null;
     let resizeImageInfo = null;
@@ -1024,6 +1024,7 @@
     function initCanvas() {
         canvas = document.getElementById('boardCanvas');
         ctx = canvas.getContext('2d', { alpha: true });
+        canvas.style.cursor = 'grab';   // 与默认「选择」模式一致
         resizeCanvas();
         ensureInkCanvas();
         refreshDisplay();
