@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>HL5 白板 · 授课器 v7.2.0 - Geek-Hub</title>
+    <title>HL5 白板 · 授课器 v7.2.1 - Geek-Hub</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
         * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -48,6 +48,14 @@
         }
 
         /* PPT 幻灯片由自研引擎直接绘制在 boardCanvas 上（黑底 → 幻灯片 → 图片 → 笔迹），无需独立图层 */
+        /* PPT 独立高清图层：按设备像素比渲染，位于笔迹画布下方 */
+        #pptCanvas {
+            position:absolute; top:0; left:0; width:100%; height:100%;
+            display:none; pointer-events:none; z-index:0;
+            background:#0f0f0f;
+        }
+        #pptCanvas.show { display:block; }
+
         /* PPT 浮层工具条（关闭预览 / 重新载入），位于按钮同层 */
         .ppt-floatbar {
             position:absolute; top:16px; left:16px; z-index:26;
@@ -262,7 +270,8 @@
     </div>
 
     <div id="mainUI">
-        <!-- PPT 幻灯片由自研渲染引擎直接画在 boardCanvas 上（见 drawSlide），笔迹天然位于其上层 -->
+        <!-- PPT 独立高清画布在下，笔迹与操作控件在上 -->
+        <canvas id="pptCanvas" aria-hidden="true"></canvas>
         <div class="ppt-floatbar" id="pptFloatbar">
             <button id="pptReloadBtn">🔄 重新载入</button>
             <button id="pptCloseBtn">✕ 关闭预览</button>
@@ -279,7 +288,7 @@
                 <div class="menu-item" data-action="closePpt">✕ 关闭 PPT 预览</div>
                 <div class="menu-item" data-action="help">🆘 帮助 / 建议</div>
                 <div class="menu-item" data-action="about">关于</div>
-                <div class="menu-item version">7.2.0</div>
+                <div class="menu-item version">7.2.1</div>
             </div>
         </div>
 
@@ -363,7 +372,7 @@
 
     <div class="toast" id="toast"></div>
 
-<script src="assets/pptx-engine.js"></script>
+<script src="assets/pptx-engine.js?v=7.2.1"></script>
 <script>
 (function(){
     'use strict';
@@ -532,12 +541,14 @@
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // 1. 背景：统一深色底；PPT 模式随后叠加幻灯片画面（笔迹永远在上层）
-        ctx.fillStyle = '#0f0f0f';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // 1. 背景：PPT 模式由底层高清画布显示，笔迹层保持透明
+        if (!isPPTMode) {
+            ctx.fillStyle = '#0f0f0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
 
-        // 1.5 PPT 幻灯片（自研引擎直接绘制，位于图片与笔迹之下）
-        if (isPPTMode && pptDeck) drawPPTSlide(ctx, canvas.width, canvas.height);
+        // 1.5 PPT 幻灯片在独立图层渲染，笔迹永远在其上层
+        if (isPPTMode && pptDeck) drawPPTSlide();
 
         // 2. 图片
         getCurrentPageImages().forEach(imgObj => {
@@ -1043,6 +1054,7 @@
     function resizeCanvas() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
+        resizePPTCanvas();
         pagesInk.clear();
         ensureInkCanvas();
         restoreInkFromMap(currentPage);
@@ -1060,9 +1072,26 @@
     const PPT_FILE_INPUT = document.getElementById('pptFileInput');
     const PPT_TIP = document.getElementById('pptTip');
 
+    const pptCanvas = document.getElementById('pptCanvas');
+    let pptCtx = null, pptPixelRatio = 1;
+
+    // 使用设备物理像素渲染，最高 3 倍；同时限制总像素，避免手机内存不足
+    function resizePPTCanvas() {
+        if (!pptCanvas) return;
+        const cssW = window.innerWidth, cssH = window.innerHeight;
+        pptPixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+        const maxPixels = 12000000;
+        if (cssW * cssH * pptPixelRatio * pptPixelRatio > maxPixels) {
+            pptPixelRatio = Math.sqrt(maxPixels / (cssW * cssH));
+        }
+        pptCanvas.width = Math.round(cssW * pptPixelRatio);
+        pptCanvas.height = Math.round(cssH * pptPixelRatio);
+        pptCtx = pptCanvas.getContext('2d', { alpha: false });
+    }
+
     // 带淡入过渡地绘制当前幻灯片（换页不硬切）
-    function drawPPTSlide(c, w, h) {
-        if (!pptDeck || !window.PPTXEngine) return;
+    function drawPPTSlide() {
+        if (!pptDeck || !window.PPTXEngine || !pptCtx) return;
         let alpha = 1;
         const now = performance.now();
         if (pptFadeEnd && now < pptFadeEnd) {
@@ -1071,10 +1100,13 @@
         } else if (pptFadeEnd) {
             pptFadeEnd = 0;
         }
-        c.save();
-        c.globalAlpha = alpha;
-        PPTXEngine.drawSlide(pptDeck, currentPage - 1, c, 0, 0, w, h);
-        c.restore();
+        pptCtx.setTransform(1, 0, 0, 1, 0, 0);
+        pptCtx.fillStyle = '#0f0f0f';
+        pptCtx.fillRect(0, 0, pptCanvas.width, pptCanvas.height);
+        pptCtx.setTransform(pptPixelRatio, 0, 0, pptPixelRatio, 0, 0);
+        PPTXEngine.drawSlide(pptDeck, currentPage - 1, pptCtx, 0, 0,
+            pptCanvas.width / pptPixelRatio, pptCanvas.height / pptPixelRatio);
+        pptCanvas.style.opacity = String(alpha);
     }
 
     function enterPPTMode() {
@@ -1091,6 +1123,7 @@
         undoStack.length = 0;
         restoreInkFromMap(1);
         PPT_FLOATBAR.classList.add('show');
+        pptCanvas.classList.add('show');
         pptFadeEnd = performance.now() + PPT_FADE_MS;
         refreshDisplay();
         updatePageUI();
@@ -1099,6 +1132,7 @@
     function closePPT() {
         isPPTMode = false;
         PPT_FLOATBAR.classList.remove('show');
+        pptCanvas.classList.remove('show');
         if (penColorBeforePPT !== null) { penColor = penColorBeforePPT; penColorBeforePPT = null; }
         totalPages = 1;
         currentPage = 1;
@@ -1171,7 +1205,7 @@
         const tctx = temp.getContext('2d');
         tctx.fillStyle = '#0f0f0f';
         tctx.fillRect(0, 0, temp.width, temp.height);
-        if (isPPTMode && pptDeck) drawPPTSlide(tctx, temp.width, temp.height); // PPT 模式导出含幻灯片画面
+        if (isPPTMode && pptDeck && pptCanvas) tctx.drawImage(pptCanvas, 0, 0); // 导出含高清幻灯片画面
         (pageImages.get(page) || []).forEach(im => tctx.drawImage(im.img, im.x, im.y, im.w, im.h));
         const ink = pagesInk.get(page);
         if (ink) {
@@ -1268,7 +1302,7 @@
                     case 'open': openPPTModal(); break;
                     case 'closePpt': if (isPPTMode) closePPT(); else showToast('当前没有 PPT 预览'); break;
                     case 'help': helpModal.classList.add('show'); break;
-                    case 'about': alert('HL5 白板 · 授课器 v7.2.0\n自研 PPTX 渲染引擎 + 笔迹批注、多指书写、图片缩放、展台联动\nPPT 文件全程留在本机浏览器内解析，不会上传到任何服务器'); break;
+                    case 'about': alert('HL5 白板 · 授课器 v7.2.1\n自研 PPTX 渲染引擎 + 笔迹批注、多指书写、图片缩放、展台联动\nPPT 文件全程留在本机浏览器内解析，不会上传到任何服务器'); break;
                 }
                 menuPanel.classList.remove('show');
             };

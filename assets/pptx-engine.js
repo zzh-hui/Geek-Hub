@@ -850,6 +850,31 @@ window.PPTXEngine = (function () {
         return f.async('blob');
     }
 
+    // 部分 iOS/Safari 对 Blob Object URL 的画布绘制不稳定，统一转 Data URL 并等待解码
+    function decodeMediaImage(blob, path) {
+        return new Promise(function (resolve) {
+            var reader = new FileReader();
+            reader.onerror = function () { resolve({ path: path, img: null, unsupported: true }); };
+            reader.onload = function () {
+                var img = new Image();
+                var settled = false;
+                var finish = function (ok) {
+                    if (settled) return;
+                    settled = true;
+                    if (!ok) console.warn('[PPTX] 图片解码失败:', path);
+                    resolve({ path: path, img: ok ? img : null, unsupported: !ok });
+                };
+                img.onload = function () {
+                    if (typeof img.decode === 'function') img.decode().then(function () { finish(true); }).catch(function () { finish(true); });
+                    else finish(true);
+                };
+                img.onerror = function () { finish(false); };
+                img.src = String(reader.result);
+            };
+            reader.readAsDataURL(blob);
+        });
+    }
+
     function parse(buffer) {
         if (!window.JSZip) return Promise.reject(new Error('JSZip 未加载'));
         return JSZip.loadAsync(buffer).then(function (zip) {
@@ -895,12 +920,7 @@ window.PPTXEngine = (function () {
                                 if (!/^ppt\/media\//i.test(path)) return;
                                 if (/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(path)) {
                                     imgJobs.push(readBlob(zip, path).then(function (blob) {
-                                        return new Promise(function (resolve) {
-                                            var img = new Image();
-                                            img.onload = function () { resolve({ path: path, img: img, unsupported: false }); };
-                                            img.onerror = function () { resolve({ path: path, img: null, unsupported: true }); };
-                                            img.src = URL.createObjectURL(blob);
-                                        });
+                                        return blob ? decodeMediaImage(blob, path) : { path: path, img: null, unsupported: true };
                                     }).catch(function () { return { path: path, img: null, unsupported: true }; }));
                                 } else {
                                     // emf/wmf 等浏览器不支持的格式：登记为占位
