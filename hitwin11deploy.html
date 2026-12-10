@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HitWin11Deploy 鸿合一体机部署工具 - Geek-Hub 极客工坊</title>
+
+    <meta name="description" content="HitWin11Deploy：鸿合一体机重装官方 Win11 后的部署工具。桌面系统图标、常用软件、鸿合教学组件、Office 与驱动整理成一张勾选清单，默认全不勾，只下载官方直链、不自动安装、不捆绑推广。">
+    <meta name="keywords" content="HitWin11Deploy,鸿合一体机,鸿合,HiteVision,Win11部署,教学一体机,重装系统,绿色软件">
+    <meta name="author" content="Geek-Hub">
+    <link rel="canonical" href="https://geekhub.dpdns.org/hitwin11deploy.html">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Geek-Hub | 极客工坊">
+    <meta property="og:title" content="HitWin11Deploy - 重装完 Win11，把讲台那台一体机一次配齐">
+    <meta property="og:description" content="勾选式部署：系统图标、常用软件、鸿合教学组件、Office、驱动。默认不勾，只下载不安装，全部官方直链。">
+    <meta property="og:url" content="https://geekhub.dpdns.org/hitwin11deploy.html">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="HitWin11Deploy - 鸿合一体机部署工具">
+    <meta name="twitter:description" content="重装系统后的软件、教学组件、驱动，一张清单勾完。绿色版，只下载不安装。">
+
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assets/cny.css">
+    <style>
+        .peek-page .card, .peek-page .table-scroll { min-width: 0; }
+        .shot-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 16px 0 4px; }
+        .shot-row figure { margin: 0; min-width: 0; }
+        .shot-row img { max-width: 100%; width: 100%; display: block; border-radius: 10px; border: 1px solid var(--card-border); box-shadow: 0 10px 26px rgba(0, 0, 0, .38); }
+        .shot-row figcaption { font-size: .78rem; color: var(--text-muted); text-align: center; margin-top: 7px; line-height: 1.5; }
+        @media (max-width: 700px) { .shot-row { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="peek-page">
+        <a href="index.html" class="back-link">← 返回 Geek-Hub</a>
+
+        <header class="peek-head">
+            <span class="peek-icon peek-mark" aria-hidden="true">H11</span>
+            <h1>HitWin11Deploy</h1>
+            <p class="peek-sub">重装完 Win11，把讲台那台一体机一次配齐</p>
+            <p class="peek-meta">原创项目 · 绿色版 · Windows 7 / 8 / 10 / 11<br>6 个分类 · 22 个条目 · 单个 exe 约 784 KB · v2.0.0</p>
+            <div class="peek-actions">
+                <a href="https://github.com/zzh-hui/HitWin11Deploy/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">下载最新版（GitHub）</a>
+                <a href="https://github.com/zzh-hui/HitWin11Deploy" class="btn-github" target="_blank" rel="noopener noreferrer">⭐ 查看源码仓库</a>
+            </div>
+            <div class="badge-row">
+                <span class="badge">默认一个都不勾</span>
+                <span class="badge">只下载不安装</span>
+                <span class="badge">官方直链</span>
+                <span class="badge">无捆绑推广</span>
+            </div>
+        </header>
+
+        <section class="card">
+            <h2>这是什么</h2>
+            <p>
+                学校里的鸿合一体机，重装成官方 Win11 之后，缺的东西其实很固定：鸿合服务程序、投屏接收端、视频展台、白板软件、录课助手，再加上讲台平时要用的微信、播放器、Office，还有一块空荡荡、只剩回收站的桌面。
+            </p>
+            <p>
+                这些安装包散落在各个官网和下载站，一个个找、一个个装，一节课的时间就过去了。HitWin11Deploy 把它们整理成一张<strong>可勾选的清单</strong>：勾什么就下载什么，一个都不勾就什么都不会发生。
+            </p>
+            <p>
+                它不负责安装。下载完的安装包放在桌面的 <code>HitWin11Deploy_下载</code> 文件夹里，双击哪个装哪个——装了不想装的软件，比多花两分钟更麻烦。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>清单里有什么</h2>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr><th>分类</th><th>内容</th></tr>
+                    <tr><td>系统图标</td><td>此电脑、回收站、网络、控制面板</td></tr>
+                    <tr><td>常用软件</td><td>微信、VLC 64 位、火绒安全、火绒应用商店、Microsoft 365 ProPlus（PPT / Office）</td></tr>
+                    <tr><td>教学软件</td><td>鸿合投屏、鸿合服务程序、视频展台、应用中心、媒体中心、录课助手、希沃白板 5</td></tr>
+                    <tr><td>实用工具</td><td>滑动关机、关闭引导界面.bat、引导时间恢复默认值.bat、MAS 激活 Win and office</td></tr>
+                    <tr><td>系统设置</td><td>关闭 Windows 自动更新（可选，只生成脚本）</td></tr>
+                    <tr><td>驱动</td><td>驱动总裁（吾爱破解免扫码版）</td></tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">
+                所有条目默认<strong>全部不勾选</strong>。打开软件不会偷偷预下载任何东西，也不会在后台开始工作。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>官方直链，不走第三方下载站</h2>
+            <p>
+                能拿到直链的一律直链下载：微信走腾讯官方 CDN，Office 走微软 Click-to-Run 部署接口，鸿合系列走鸿合官方软件下载站（<code>appmarket.hitecloud.cn</code>），希沃和火绒用官方「取最新版」接口，版本升级不用改代码。
+            </p>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr><th>软件</th><th>来源</th></tr>
+                    <tr><td>微信</td><td><code>dldir1.qq.com</code> 腾讯官方</td></tr>
+                    <tr><td>VLC media player</td><td>官方 64 位安装包</td></tr>
+                    <tr><td>火绒安全 / 应用商店</td><td><code>huorong.cn</code> 官方接口</td></tr>
+                    <tr><td>Microsoft 365 ProPlus</td><td><code>c2rsetup.officeapps.live.com</code>（O16GA / x64 / 简体中文）</td></tr>
+                    <tr><td>鸿合系列</td><td>鸿合官方软件下载站</td></tr>
+                    <tr><td>希沃白板 5</td><td><code>e.seewo.com</code> 官方下载接口</td></tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">
+                鸿合三点伴是个例外：它没有网页直链，只能先装「鸿合应用中心」，再在应用中心里下载，所以清单里不单列，说明写在应用中心那一项下面。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>界面</h2>
+            <div class="shot-row">
+                <figure>
+                    <a href="assets/hitwin11deploy-icons.png" target="_blank" rel="noopener"><img src="assets/hitwin11deploy-icons.png" alt="系统图标分类：此电脑、回收站、网络、控制面板，均为注册表方式开启" loading="lazy"></a>
+                    <figcaption>系统图标：注册表开关，不是快捷方式</figcaption>
+                </figure>
+                <figure>
+                    <a href="assets/hitwin11deploy-apps.png" target="_blank" rel="noopener"><img src="assets/hitwin11deploy-apps.png" alt="常用软件分类：微信、VLC、火绒、火绒应用商店、Microsoft 365 ProPlus" loading="lazy"></a>
+                    <figcaption>常用软件：勾选后自动下载，不自动安装</figcaption>
+                </figure>
+            </div>
+            <div class="shot-row" style="margin-top:14px">
+                <figure>
+                    <a href="assets/hitwin11deploy-tools.png" target="_blank" rel="noopener"><img src="assets/hitwin11deploy-tools.png" alt="实用工具分类：滑动关机、关闭引导界面、恢复引导时间、MAS 激活脚本" loading="lazy"></a>
+                    <figcaption>实用工具：脚本与快捷方式，点了才生成</figcaption>
+                </figure>
+                <figure>
+                    <a href="assets/hitwin11deploy-driver.png" target="_blank" rel="noopener"><img src="assets/hitwin11deploy-driver.png" alt="驱动分类：驱动总裁吾爱免扫码版，蓝奏云下载，并自动复制提取码" loading="lazy"></a>
+                    <figcaption>驱动总裁：蓝奏云绿色版，提取码自动复制</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>几个容易误会的地方</h2>
+            <ul class="check-list">
+                <li><strong>桌面图标不是快捷方式。</strong>「此电脑」「回收站」这些是通过 <code>HideDesktopIcons</code> 注册表开关打开的，效果等于「设置 → 个性化 → 主题 → 桌面图标设置」，右键属性、位置、拖拽行为都和系统原生图标一致。</li>
+                <li><strong>「关闭引导界面」不是删启动项。</strong>它把 <code>bcdedit</code> 的 <code>{bootmgr} timeout</code> 设成 0，开机不在引导选择界面停留；配套的「引导时间恢复默认值.bat」把它改回 5 秒。</li>
+                <li><strong>滑动关机是系统自带程序。</strong>桌面快捷方式指向 <code>System32\SlideToShutDown.exe</code>，图标也是它自带的，不下载任何第三方工具。</li>
+                <li><strong>MAS 激活脚本是原版。</strong>用的是 MAS 官方仓库的 <code>MAS_AIO.cmd</code> v3.14，原样嵌入 exe，勾选后离线释放到桌面并改名为「MAS 激活 Win and office.cmd」，双击后自己选激活方式，激活过程需要联网。</li>
+                <li><strong>驱动总裁只认蓝奏云那个版本。</strong>官网版会静默装 biubiu 加速器、软件魔盒、QQ 游戏，这里用的是吾爱破解上去掉捆绑的免扫码绿色版，点开页面会自动把提取码复制到剪贴板。</li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h2>使用</h2>
+            <ol class="steps">
+                <li>从 GitHub Releases 下载 <code>HitWin11Deploy.exe</code> 和 <code>Uninstall-HitWin11Deploy.bat</code>，一起放到桌面（或任意可写目录，别放进 <code>Program Files</code>）。</li>
+                <li>双击 exe 运行。开关桌面图标、生成脚本需要权限，建议右键「以管理员身份运行」。</li>
+                <li>左侧切换分类，右侧勾选。<strong>默认一个都不勾</strong>，勾完点「开始部署」，确认清单后开始。</li>
+                <li>下载完的安装包在 <code>桌面\HitWin11Deploy_下载</code> 里，手动双击安装。</li>
+            </ol>
+            <p style="margin-top:12px">
+                想清干净就双击 <code>Uninstall-HitWin11Deploy.bat</code>：结束进程、删掉 exe，问你要不要一并删掉下载目录，最后把自己也删掉。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>常见问题</h2>
+            <dl class="faq">
+                <dt>打开就会开始下载吗？</dt>
+                <dd>不会。旧版本确实是一打开就在后台闷头下载，v2 把整个交互改成了勾选式：所有条目默认不勾，不点「开始部署」什么都不发生。</dd>
+
+                <dt>为什么下载完不直接装上？</dt>
+                <dd>一体机上装的软件关系到上课，装错一个、多装一个都要返工。下载和安装分开，你能先看清文件名和版本，再决定装哪个。</dd>
+
+                <dt>能用在非鸿合的电脑上吗？</dt>
+                <dd>通用软件那部分可以，但鸿合投屏、服务程序、视频展台这些只对鸿合设备有意义，普通电脑装了也没用。系统图标和脚本是通用的。</dd>
+
+                <dt>杀毒软件报警怎么办？</dt>
+                <dd>程序本身会写注册表、生成批处理、创建快捷方式，行为上确实像「系统修改工具」，被拦截时放行即可。MAS 激活脚本报毒更常见，那是激活工具的通病，用不用由你决定。</dd>
+
+                <dt>驱动总裁为什么要去网盘下？</dt>
+                <dd>因为要的是「去掉捆绑」的修改版，官网只提供带推广的安装包。蓝奏云不限速，其他网盘对这类文件限速很狠。下载后直接双击运行，不要先解压。</dd>
+            </dl>
+        </section>
+
+        <footer class="peek-foot">
+            <p>HitWin11Deploy 由 <strong>Geek-Hub</strong> 原创开发，源码与发行版均在 GitHub 公开。</p>
+            <p>Copyright © <span id="year">2026</span> zzh-hui（GeekHub）. All rights reserved.<br>
+            免费软件，拒绝任何倒卖行为；驱动总裁修改版版权归原作者与原软件厂商所有。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <script src="assets/cny.js"></script>
+    <script src="assets/app.js"></script>
+</body>
+</html>

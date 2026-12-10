@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlassClock 桌面毛玻璃时钟 - Geek-Hub 极客工坊</title>
+
+    <meta name="description" content="GlassClock：Windows 桌面毛玻璃时钟。无边框透明窗口，鼠标与触摸完全穿透，可自定义时间格式、层级、位置与 NTP 校准；不注入 explorer、不装驱动、不改分辨率。">
+    <meta name="keywords" content="GlassClock,毛玻璃时钟,桌面时钟,亚克力,Windows小工具,时间显示,透明时钟">
+    <meta name="author" content="Geek-Hub">
+    <link rel="canonical" href="https://geekhub.dpdns.org/glassclock.html">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Geek-Hub | 极客工坊">
+    <meta property="og:title" content="GlassClock - 让时间浮在桌面上，却挡不住任何点击">
+    <meta property="og:description" content="透明、穿透、可定制的桌面时钟。亚克力毛玻璃，老系统自动降级为半透明。">
+    <meta property="og:url" content="https://geekhub.dpdns.org/glassclock.html">
+    <meta property="og:locale" content="zh_CN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="GlassClock - 桌面毛玻璃时钟">
+    <meta name="twitter:description" content="鼠标与触摸完全穿透，永远不挡你点下面的东西。">
+
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Ctext x='50' y='68' font-size='46' font-family='system-ui,sans-serif' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EGH%3C/text%3E%3C/svg%3E">
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assets/cny.css">
+    <style>
+        .peek-page .card, .peek-page .table-scroll { min-width: 0; }
+        .shot-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 16px 0 4px; }
+        .shot-row figure { margin: 0; min-width: 0; }
+        .shot-row img { max-width: 100%; width: 100%; display: block; border-radius: 10px; border: 1px solid var(--card-border); box-shadow: 0 10px 26px rgba(0, 0, 0, .38); }
+        .shot-row figcaption { font-size: .78rem; color: var(--text-muted); text-align: center; margin-top: 7px; line-height: 1.5; }
+        .shot-single { margin: 16px 0 4px; }
+        .shot-single img { max-width: 100%; width: 100%; display: block; border-radius: 10px; border: 1px solid var(--card-border); box-shadow: 0 10px 26px rgba(0, 0, 0, .38); }
+        .shot-single figcaption { font-size: .78rem; color: var(--text-muted); text-align: center; margin-top: 7px; }
+        @media (max-width: 700px) { .shot-row { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="peek-page">
+        <a href="index.html" class="back-link">← 返回 Geek-Hub</a>
+
+        <header class="peek-head">
+            <span class="peek-icon peek-mark" aria-hidden="true">GC</span>
+            <h1>GlassClock</h1>
+            <p class="peek-sub">让时间浮在桌面上，却挡不住任何点击</p>
+            <p class="peek-meta">原创项目 · 免费 · Windows 10 / 11（XP 起可运行基础时钟）<br>亚克力毛玻璃 · 事件穿透 · v1.0.0</p>
+            <div class="peek-actions">
+                <a href="https://github.com/zzh-hui/GlassClock/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">下载安装版（GitHub）</a>
+                <a href="https://github.com/zzh-hui/GlassClock" class="btn-github" target="_blank" rel="noopener noreferrer">⭐ 查看源码仓库</a>
+            </div>
+            <div class="badge-row">
+                <span class="badge">安装包约 162 KB</span>
+                <span class="badge">鼠标 / 触摸穿透</span>
+                <span class="badge">不注入 explorer</span>
+                <span class="badge">不改分辨率</span>
+            </div>
+        </header>
+
+        <section class="card">
+            <h2>这是什么</h2>
+            <p>
+                一个只有一块玻璃的时钟。它的窗口没有边框、没有标题栏、没有关闭按钮，时间就那样浮在壁纸或任意窗口上面；鼠标移过去，点击会<strong>直接穿到下面</strong>，按钮照点、图标照拖，它不会抢走任何一次点击。
+            </p>
+            <p>
+                设置窗口是常规的左边导航、右边内容。时间格式、字体大小与颜色、透明度、窗口层级、屏幕位置都在里面调，调完立刻生效，不需要重启。
+            </p>
+            <p>
+                Windows 10 1803 以上和 Windows 11 会尝试启用系统亚克力毛玻璃；老系统或显卡不支持时自动降级成半透明背景——难看一点，但不会出错。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>功能</h2>
+            <div class="table-scroll">
+                <table class="peek-table">
+                    <tr><th>功能</th><th>说明</th></tr>
+                    <tr><td>时间显示</td><td>无边框透明窗口，字体、颜色、透明度可调，鼠标 / 触摸 / 触控笔全部穿透</td></tr>
+                    <tr><td>时间格式</td><td>直接写 .NET 格式串，如 <code>yyyy年MM月dd日 ddd HH:mm</code>；设置页内置符号说明</td></tr>
+                    <tr><td>层级</td><td>永远最上、永远最下，或「有窗口最大化时隐藏」「全屏时隐藏」自动让位</td></tr>
+                    <tr><td>位置</td><td>虚拟屏幕编辑器按比例显示所有显示器，拖动绿框移动、拖白点缩放，坐标实时显示</td></tr>
+                    <tr><td>NTP 校准</td><td>默认 <code>ntp.aliyun.com</code>，UDP 123；只修正自己显示的时间，<strong>不动系统时间</strong></td></tr>
+                </table>
+            </div>
+            <p style="margin-top:14px">
+                自动隐藏只检测时间窗所在的那块屏幕，另一块屏全屏播放时不会把时钟误藏起来。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>界面</h2>
+            <div class="shot-row">
+                <figure>
+                    <a href="assets/glassclock-basic.png" target="_blank" rel="noopener"><img src="assets/glassclock-basic.png" alt="GlassClock 设置窗口的基本设置页：字体、颜色、透明度与时间格式" loading="lazy"></a>
+                    <figcaption>基本设置：字体、颜色、透明度</figcaption>
+                </figure>
+                <figure>
+                    <a href="assets/glassclock-format.png" target="_blank" rel="noopener"><img src="assets/glassclock-format.png" alt="GlassClock 时间格式页：格式串输入与 y M d H h m s 等符号说明" loading="lazy"></a>
+                    <figcaption>时间格式：格式串 + 符号说明</figcaption>
+                </figure>
+            </div>
+            <div class="shot-single">
+                <figure>
+                    <a href="assets/glassclock-layer.png" target="_blank" rel="noopener"><img src="assets/glassclock-layer.png" alt="GlassClock 层级与状态页：永远最上层、最下层、最大化或全屏时自动隐藏" loading="lazy"></a>
+                    <figcaption>层级与状态：可以永远压在最上面，也可以给全屏应用让位</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>刻意避开的事</h2>
+            <p>桌面挂件最容易出事的地方，不是功能少，而是为了「效果更好」去改系统。GlassClock 的边界划得很死：</p>
+            <ul class="check-list">
+                <li><strong>不注入 <code>explorer.exe</code></strong>：不往资源管理器里塞代码，崩了也只崩自己。</li>
+                <li><strong>不装驱动、不注册全局 Hook</strong>：键盘鼠标的行为完全不受影响。</li>
+                <li><strong>不改任务栏、主题、分辨率和 DPI</strong>：投影仪和大屏最怕分辨率被动过。</li>
+                <li><strong>不注册 Shell 扩展、不写系统 PATH</strong>：卸载就是删目录，不留尾巴。</li>
+                <li><strong>毛玻璃失败就降级</strong>：拿不到亚克力效果时退回半透明，不会闪屏、不会黑块、不会内存暴涨。</li>
+            </ul>
+            <p>配置文件只有一份，在 <code>%AppData%\GlassClock\config.xml</code>，随时可以备份或删掉重来。</p>
+        </section>
+
+        <section class="card">
+            <h2>安装</h2>
+            <ol class="steps">
+                <li>从 GitHub Releases 下载 <code>GlassClockSetup-1.0.0.exe</code>（约 162 KB），双击运行。</li>
+                <li>安装向导里有目录选择页，可以改安装位置；桌面快捷方式在组件页单独勾选，<strong>默认不勾</strong>。</li>
+                <li>不想安装也可以直接下 <code>GlassClock.exe</code> 绿色版，双击即用，不写注册表。</li>
+                <li>卸载时会问要不要一并删掉 <code>%AppData%\GlassClock</code> 里的配置。</li>
+            </ol>
+            <p style="margin-top:12px;font-size:.86rem">
+                需要 .NET Framework 4.0 或更高。Windows 10 / 11 自带兼容运行时；XP SP3 需要先装 4.0。
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>常见问题</h2>
+            <dl class="faq">
+                <dt>它挡住我点桌面图标了怎么办？</dt>
+                <dd>正常情况下不会——窗口设了 <code>WS_EX_TRANSPARENT</code>，点击直接穿透。如果发现挡到了，多半是开了「永远在最上层」又刚好压在任务栏上，调一下位置或层级即可。</dd>
+
+                <dt>穿透了，那我怎么打开设置？</dt>
+                <dd>从开始菜单或桌面快捷方式启动 GlassClock，已经在运行时再启动一次会直接弹出设置窗口，不会开出第二个时钟。</dd>
+
+                <dt>为什么时间比手机慢几秒？</dt>
+                <dd>默认开启了 NTP 校准，会在启动和按间隔同步。如果网络到 <code>ntp.aliyun.com</code> 不通，时间就退回本机时钟——本机主板漂移多少，它就慢多少。设置页能看到上次同步状态和偏差。</dd>
+
+                <dt>毛玻璃没生效，只有一块半透明？</dt>
+                <dd>亚克力需要 Windows 10 1803 以上且没关闭「透明效果」。系统设置里关掉透明效果、或者用远程桌面时，都会降级成半透明，这是预期行为。</dd>
+
+                <dt>多显示器怎么放？</dt>
+                <dd>设置页的虚拟屏幕编辑器会按比例画出所有屏幕并标出主屏，把绿框拖到目标屏幕的对应位置就行，不用记坐标。</dd>
+            </dl>
+        </section>
+
+        <footer class="peek-foot">
+            <p>GlassClock 由 <strong>Geek-Hub</strong> 原创开发，源码与安装包均在 GitHub 公开。</p>
+            <p>Copyright © <span id="year">2026</span> zzh-hui（GeekHub）. All rights reserved.<br>
+            免费软件，拒绝任何倒卖行为；未经授权不得上架任何应用商店。</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+    </script>
+    <script src="assets/cny.js"></script>
+    <script src="assets/app.js"></script>
+</body>
+</html>
