@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GlassClock 桌面毛玻璃时钟 - Geek-Hub 极客工坊</title>
 
-    <meta name="description" content="GlassClock：Windows 桌面毛玻璃时钟。无边框透明窗口，鼠标与触摸完全穿透，可自定义时间格式、层级、位置与 NTP 校准；不注入 explorer、不装驱动、不改分辨率。">
-    <meta name="keywords" content="GlassClock,毛玻璃时钟,桌面时钟,亚克力,Windows小工具,时间显示,透明时钟">
+    <meta name="description" content="GlassClock：Windows 桌面毛玻璃时钟。逐像素半透明玻璃、圆角外真透明无紫边，无边框窗口，鼠标与触摸完全穿透，可自定义时间格式、层级、位置与 NTP 校准；不注入 explorer、不装驱动、不改分辨率。">
+    <meta name="keywords" content="GlassClock,毛玻璃时钟,桌面时钟,亚克力,Windows小工具,时间显示,透明时钟,逐像素透明">
     <meta name="author" content="Geek-Hub">
     <link rel="canonical" href="https://geekhub.dpdns.org/glassclock.html">
     <meta name="theme-color" content="#0f172a">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Geek-Hub | 极客工坊">
     <meta property="og:title" content="GlassClock - 让时间浮在桌面上，却挡不住任何点击">
-    <meta property="og:description" content="透明、穿透、可定制的桌面时钟。亚克力毛玻璃，老系统自动降级为半透明。">
+    <meta property="og:description" content="透明、穿透、可定制的桌面时钟。逐像素半透明玻璃，圆角外真正透明、无彩色描边，各版本 Windows 表现一致。">
     <meta property="og:url" content="https://geekhub.dpdns.org/glassclock.html">
     <meta property="og:locale" content="zh_CN">
     <meta name="twitter:card" content="summary_large_image">
@@ -47,7 +47,7 @@
             <span class="peek-icon peek-mark" aria-hidden="true">GC</span>
             <h1>GlassClock</h1>
             <p class="peek-sub">让时间浮在桌面上，却挡不住任何点击</p>
-            <p class="peek-meta">原创项目 · 免费 · Windows 10 / 11（XP 起可运行基础时钟）<br>亚克力毛玻璃 · 事件穿透 · v1.0.0</p>
+            <p class="peek-meta">原创项目 · 免费 · Windows 10 / 11（XP 起可运行基础时钟）<br>逐像素半透明玻璃 · 事件穿透 · v1.1.0</p>
             <div class="peek-actions">
                 <a href="https://github.com/zzh-hui/GlassClock/releases/latest" class="btn-download" target="_blank" rel="noopener noreferrer">下载安装版（GitHub）</a>
                 <a href="https://github.com/zzh-hui/GlassClock" class="btn-github" target="_blank" rel="noopener noreferrer">⭐ 查看源码仓库</a>
@@ -69,7 +69,7 @@
                 设置窗口是常规的左边导航、右边内容。时间格式、字体大小与颜色、透明度、窗口层级、屏幕位置都在里面调，调完立刻生效，不需要重启。
             </p>
             <p>
-                Windows 10 1803 以上和 Windows 11 会尝试启用系统亚克力毛玻璃；老系统或显卡不支持时自动降级成半透明背景——难看一点，但不会出错。
+                玻璃面板用逐像素 alpha 绘制：圆角之外是真正的透明，不会出现彩色描边；深浅、透明度由你调，Win10 与 Win11 显示一致。看到的是半透明深色玻璃，不含对背后画面的实时模糊。
             </p>
         </section>
 
@@ -118,7 +118,7 @@
                 <li><strong>不装驱动、不注册全局 Hook</strong>：键盘鼠标的行为完全不受影响。</li>
                 <li><strong>不改任务栏、主题、分辨率和 DPI</strong>：投影仪和大屏最怕分辨率被动过。</li>
                 <li><strong>不注册 Shell 扩展、不写系统 PATH</strong>：卸载就是删目录，不留尾巴。</li>
-                <li><strong>毛玻璃失败就降级</strong>：拿不到亚克力效果时退回半透明，不会闪屏、不会黑块、不会内存暴涨。</li>
+                <li><strong>透明不靠透明色键</strong>：用逐像素 alpha 实现，圆角外真透明、没有紫边；环境不支持时退回普通窗口，不会闪屏、黑块或内存暴涨。</li>
             </ul>
             <p>配置文件只有一份，在 <code>%AppData%\GlassClock\config.xml</code>，随时可以备份或删掉重来。</p>
         </section>
@@ -148,8 +148,8 @@
                 <dt>为什么时间比手机慢几秒？</dt>
                 <dd>默认开启了 NTP 校准，会在启动和按间隔同步。如果网络到 <code>ntp.aliyun.com</code> 不通，时间就退回本机时钟——本机主板漂移多少，它就慢多少。设置页能看到上次同步状态和偏差。</dd>
 
-                <dt>毛玻璃没生效，只有一块半透明？</dt>
-                <dd>亚克力需要 Windows 10 1803 以上且没关闭「透明效果」。系统设置里关掉透明效果、或者用远程桌面时，都会降级成半透明，这是预期行为。</dd>
+                <dt>玻璃面板会模糊后面的画面吗？</dt>
+                <dd>不会。它是一层可调透明度的深色玻璃，能透出桌面内容，但不对背后画面做实时模糊；这样各版本 Windows 显示一致，也不会有紫边。</dd>
 
                 <dt>多显示器怎么放？</dt>
                 <dd>设置页的虚拟屏幕编辑器会按比例画出所有屏幕并标出主屏，把绿框拖到目标屏幕的对应位置就行，不用记坐标。</dd>
