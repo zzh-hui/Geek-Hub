@@ -209,8 +209,130 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+    <!-- 应用模式（PWA）：可安装到桌面，并以独立窗口打开 -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Geek-Hub">
+    <!-- 应用模式启动动画（仅以应用/主屏方式打开时出现） -->
+    <style>
+        #gh-boot { display: none; }
+        html[data-app-boot] #gh-boot {
+            display: flex;
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+            z-index: 2147483000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 26px;
+            background: radial-gradient(120% 90% at 50% 42%, #16233a 0%, #0b1220 55%, #070c15 100%);
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity .42s ease, transform .42s ease;
+        }
+        html[data-app-boot] { background: #0b1220; }
+        html[data-app-boot] body { overflow: hidden; }
+        #gh-boot.out { opacity: 0; transform: scale(1.02); pointer-events: none; }
+        #gh-boot .gb-logo {
+            width: 96px; height: 96px;
+            border-radius: 23px;
+            overflow: hidden;
+            box-shadow: 0 18px 46px rgba(0,0,0,.55), 0 0 0 1px rgba(76,194,255,.14);
+            animation: gbIn .5s ease both, gbBreath 2.6s ease-in-out .5s infinite;
+        }
+        #gh-boot .gb-logo img { display: block; width: 100%; height: 100%; }
+        @keyframes gbIn {
+            from { opacity: 0; transform: scale(.92); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes gbBreath {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.035); }
+        }
+        #gh-boot .gb-spin {
+            position: relative;
+            width: 40px; height: 40px;
+            animation: gbSpin 1.05s linear infinite;
+        }
+        #gh-boot .gb-spin i {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: 6px; height: 6px;
+            margin: -3px 0 0 -3px;
+            border-radius: 50%;
+            background: #4cc2ff;
+        }
+        #gh-boot .gb-spin i:nth-child(1) { transform: rotate(0deg) translateY(-17px); opacity: 1; }
+        #gh-boot .gb-spin i:nth-child(2) { transform: rotate(60deg) translateY(-17px); opacity: .9; }
+        #gh-boot .gb-spin i:nth-child(3) { transform: rotate(120deg) translateY(-17px); opacity: .78; }
+        #gh-boot .gb-spin i:nth-child(4) { transform: rotate(180deg) translateY(-17px); opacity: .66; }
+        #gh-boot .gb-spin i:nth-child(5) { transform: rotate(240deg) translateY(-17px); opacity: .55; }
+        #gh-boot .gb-spin i:nth-child(6) { transform: rotate(300deg) translateY(-17px); opacity: .45; }
+        @keyframes gbSpin { to { transform: rotate(360deg); } }
+        #gh-boot .gb-name {
+            margin-top: -6px;
+            font: 600 11px/1 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            letter-spacing: .34em;
+            text-indent: .34em;
+            color: #7b8ea6;
+            opacity: 0;
+            animation: gbFade .6s ease .25s forwards;
+        }
+        @keyframes gbFade { to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            #gh-boot .gb-logo { animation: none; }
+            #gh-boot .gb-spin { animation-duration: 2.4s; }
+            #gh-boot .gb-name { animation: none; opacity: 1; }
+        }
+    </style>
+    <script>
+        (function () {
+            try {
+                var m = window.matchMedia;
+                var app = (m && m('(display-mode: standalone)').matches) ||
+                          (m && m('(display-mode: minimal-ui)').matches) ||
+                          window.navigator.standalone === true;
+                if (app) document.documentElement.setAttribute('data-app-boot', '1');
+            } catch (e) {}
+        })();
+    </script>
 </head>
 <body>
+
+    <!-- 应用模式启动动画：GH 图标 + Win11 式点环 -->
+    <div id="gh-boot" aria-hidden="true">
+        <div class="gb-logo"><img src="/apple-touch-icon.png?v=2" alt=""></div>
+        <div class="gb-spin"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="gb-name">GEEK-HUB</div>
+    </div>
+    <script>
+        (function () {
+            var el = document.getElementById('gh-boot');
+            if (!el) return;
+            if (!document.documentElement.hasAttribute('data-app-boot')) {
+                if (el.parentNode) el.parentNode.removeChild(el);
+                return;
+            }
+            var start = Date.now(), MIN = 1100, OUT = 430, done = false;
+            function finish() {
+                if (done) return;
+                done = true;
+                el.className = 'out';
+                setTimeout(function () {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                    document.documentElement.removeAttribute('data-app-boot');
+                }, OUT + 60);
+            }
+            function ready() {
+                setTimeout(finish, Math.max(0, MIN - (Date.now() - start)));
+            }
+            if (document.readyState === 'complete') ready();
+            else window.addEventListener('load', ready);
+            setTimeout(finish, 3200);
+        })();
+    </script>
 
     <a class="skip-link" href="#main">跳到主要内容</a>
 
