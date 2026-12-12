@@ -99,7 +99,7 @@
 
         var audio = make('audio');
         audio.id = 'cnyMusic';
-        audio.src = MUSIC_URL; audio.loop = true; audio.preload = 'auto';
+        audio.src = MUSIC_URL; audio.loop = true; audio.preload = 'none';
         document.body.appendChild(audio);
     }
 
