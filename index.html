@@ -591,6 +591,8 @@
             #guestbook .gb-send:disabled { opacity:.55; cursor:not-allowed; }
             #guestbook .gb-list { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
             #guestbook .gb-item { background:rgba(0,0,0,.16); border-radius:10px; padding:10px 13px; }
+            #guestbook .gb-pinned { background:rgba(76,194,255,.10); border:1px solid rgba(76,194,255,.32); }
+            #guestbook .gb-pin-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:6px; background:rgba(76,194,255,.18); color:#7fd4ff; font-size:.68rem; font-weight:500; }
             #guestbook .gb-meta { display:flex; justify-content:space-between; gap:10px; font-size:.76rem; color:var(--text-muted,#94a3b8); margin-bottom:5px; }
             #guestbook .gb-meta b { color:#4cc2ff; font-size:.84rem; }
             #guestbook .gb-text { color:var(--text-main,#e2e8f0); font-size:.9rem; line-height:1.55; word-break:break-word; white-space:pre-wrap; }
@@ -861,6 +863,15 @@
             var sendBtn = document.getElementById('gbSend');
             if (!list || !sendBtn) return;
             var PAGE = 20, oldest = 0;
+            // 置顶公告：前端硬编码，独立于数据库，不参与分页与 10 万条自动覆盖
+            var PINNED = {
+                name: '（网站管理员）',
+                text: '已上线留言功能，请各位注意自己的言行举止，不要发送敏感违规违法信息保证聊天开放健康和谐环境，谢谢大家配合🙏（过几天如果留言区太乱，将上线消息审核/禁言/举报等管理措施）',
+                created_at: 1797681975984
+            };
+            function isPinned(m) {
+                return !!m && String(m.name || '') === PINNED.name && String(m.text || '').trim() === PINNED.text;
+            }
 
             function esc(s) {
                 return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -872,26 +883,37 @@
                 var p = function (n) { return n < 10 ? '0' + n : n; };
                 return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
             }
-            function itemHtml(m) {
-                return '<div class="gb-item"><div class="gb-meta"><b>' + esc(m.name) + '</b><span>' + time(m.created_at) + '</span></div><div class="gb-text">' + esc(m.text) + '</div></div>';
+            function itemHtml(m, pinned) {
+                var tag = pinned ? '<span class="gb-pin-tag">📌 置顶</span>' : '';
+                return '<div class="gb-item' + (pinned ? ' gb-pinned' : '') + '"><div class="gb-meta"><b>' + esc(m.name) + tag + '</b><span>' + time(m.created_at) + '</span></div><div class="gb-text">' + esc(m.text) + '</div></div>';
+            }
+            function pinnedHtml() {
+                return itemHtml(PINNED, true);
             }
             function load(append) {
                 var q = '?limit=' + PAGE + (append && oldest ? '&before=' + oldest : '');
                 fetch(API + '/api/messages' + q, { cache: 'no-store' })
                     .then(function (r) { return r.json(); })
                     .then(function (d) {
-                        var items = d.list || [];
+                        var all = d.list || [];
+                        var items = all.filter(function (m) { return !isPinned(m); });
                         if (totalEl) totalEl.textContent = d.total;
-                        if (!append) list.innerHTML = '';
+                        if (!append) {
+                            list.innerHTML = pinnedHtml();
+                        }
                         if (!items.length && !append) {
-                            list.innerHTML = '<div class="gb-empty">还没有留言，来做第一个吧～</div>';
+                            list.insertAdjacentHTML('beforeend', '<div class="gb-empty">还没有其它留言，来做第一个吧～</div>');
                         } else {
                             items.forEach(function (m) { list.insertAdjacentHTML('beforeend', itemHtml(m)); });
-                            oldest = items[items.length - 1].id;
+                            if (all.length) oldest = all[all.length - 1].id;
                         }
-                        if (moreBtn) moreBtn.style.display = (append || items.length >= PAGE) ? 'inline-block' : 'none';
+                        if (moreBtn) moreBtn.style.display = (append || all.length >= PAGE) ? 'inline-block' : 'none';
                     })
-                    .catch(function () { if (!append) list.innerHTML = '<div class="gb-empty">留言暂时加载失败，稍后再试</div>'; });
+                    .catch(function () {
+                        if (!append) {
+                            list.innerHTML = pinnedHtml() + '<div class="gb-empty">留言暂时加载失败，稍后再试</div>';
+                        }
+                    });
             }
             load(false);
             if (moreBtn) moreBtn.addEventListener('click', function () { load(true); });
