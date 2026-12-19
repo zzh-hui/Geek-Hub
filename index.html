@@ -569,24 +569,47 @@
         <p>本站内容仅供个人学习交流；如有侵权，请联系 <a href="mailto:ineedhelpofweb@163.com">ineedhelpofweb@163.com</a>，核实后即删。</p>
     </footer>
 
-    <section id="giscus-comments" style="max-width:900px;margin:0 auto 40px;padding:0 16px">
-        <h2 style="color:#e2e8f0;font-size:1.1rem;margin-bottom:12px">💬 留言 / 反馈</h2>
-        <script src="https://giscus.app/client.js"
-          data-repo="zzh-hui/Geek-Hub"
-          data-repo-id="R_kgDOVlOw1Q"
-          data-category="General"
-          data-category-id="DIC_kwDOVlOw1c4DL092"
-          data-mapping="pathname"
-          data-strict="0"
-          data-reactions-enabled="1"
-          data-emit-metadata="0"
-          data-input-position="top"
-          data-theme="transparent_dark"
-          data-lang="zh-CN"
-          data-loading="lazy"
-          crossorigin="anonymous"
-          async>
-        </script>
+    <section id="guestbook" style="max-width:900px;margin:0 auto 40px;padding:0 16px">
+        <style>
+            #guestbook .gb-card { background:var(--card-bg,rgba(255,255,255,.06)); border:1px solid var(--card-border,rgba(255,255,255,.14)); border-radius:14px; padding:16px; backdrop-filter:blur(8px); }
+            #guestbook h2 { color:var(--text-main,#e2e8f0); font-size:1.1rem; margin:0 0 4px; }
+            #guestbook .gb-sub { color:var(--text-muted,#94a3b8); font-size:.78rem; margin:0 0 14px; }
+            #guestbook .gb-row { display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+            #guestbook input, #guestbook textarea {
+                background:rgba(0,0,0,.22); color:var(--text-main,#e2e8f0);
+                border:1px solid var(--card-border,rgba(255,255,255,.14)); border-radius:9px;
+                padding:10px 12px; font:inherit; font-size:.9rem; outline:none; width:100%; box-sizing:border-box;
+            }
+            #guestbook input:focus, #guestbook textarea:focus { border-color:#4cc2ff; }
+            #guestbook input::placeholder, #guestbook textarea::placeholder { color:var(--text-muted,#7c8a9a); }
+            #guestbook .gb-name { max-width:180px; flex:1 1 140px; }
+            #guestbook textarea { min-height:76px; resize:vertical; }
+            #guestbook .gb-send {
+                background:linear-gradient(135deg,#4cc2ff,#2a7fff); color:#fff; border:0;
+                border-radius:9px; padding:10px 22px; font-size:.9rem; font-weight:600; cursor:pointer; white-space:nowrap;
+            }
+            #guestbook .gb-send:disabled { opacity:.55; cursor:not-allowed; }
+            #guestbook .gb-list { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+            #guestbook .gb-item { background:rgba(0,0,0,.16); border-radius:10px; padding:10px 13px; }
+            #guestbook .gb-meta { display:flex; justify-content:space-between; gap:10px; font-size:.76rem; color:var(--text-muted,#94a3b8); margin-bottom:5px; }
+            #guestbook .gb-meta b { color:#4cc2ff; font-size:.84rem; }
+            #guestbook .gb-text { color:var(--text-main,#e2e8f0); font-size:.9rem; line-height:1.55; word-break:break-word; white-space:pre-wrap; }
+            #guestbook .gb-more { width:100%; margin-top:6px; background:transparent; border:1px solid var(--card-border,rgba(255,255,255,.14)); color:var(--text-muted,#94a3b8); border-radius:9px; padding:9px; cursor:pointer; font-size:.82rem; }
+            #guestbook .gb-empty { color:var(--text-muted,#94a3b8); font-size:.85rem; text-align:center; padding:16px 0; }
+        </style>
+        <div class="gb-card">
+            <h2>💬 留言 / 反馈</h2>
+            <p class="gb-sub">说点什么吧 · 已存 <b id="gbTotal">--</b> 条 · 满 100000 条自动覆盖最早的留言</p>
+            <div class="gb-row">
+                <input id="gbName" class="gb-name" maxlength="24" placeholder="你的称呼（可留空）">
+                <textarea id="gbText" maxlength="500" placeholder="写下你的留言…"></textarea>
+            </div>
+            <div class="gb-row" style="justify-content:flex-end">
+                <button class="gb-send" id="gbSend">发送留言</button>
+            </div>
+            <div class="gb-list" id="gbList"><div class="gb-empty">加载中…</div></div>
+            <button class="gb-more" id="gbMore" style="display:none">加载更早的留言</button>
+        </div>
     </section>
 
     <a id="pan-ball" class="pan-ball" href="./pan/" aria-label="恢复 Git Drive 窗口" style="display:none;text-decoration:none;color:#e8f3ff">
@@ -825,6 +848,73 @@
                 setTimeout(function () {
                     label.textContent = 'QQ 群';
                 }, 1800);
+            });
+        })();
+        /* ===== 自建留言板（D1 后端）===== */
+        (function () {
+            var API = 'https://ai.geekhub.dpdns.org';
+            var list = document.getElementById('gbList');
+            var totalEl = document.getElementById('gbTotal');
+            var moreBtn = document.getElementById('gbMore');
+            var nameEl = document.getElementById('gbName');
+            var textEl = document.getElementById('gbText');
+            var sendBtn = document.getElementById('gbSend');
+            if (!list || !sendBtn) return;
+            var PAGE = 20, oldest = 0;
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function time(ms) {
+                var d = new Date(ms);
+                var p = function (n) { return n < 10 ? '0' + n : n; };
+                return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+            }
+            function itemHtml(m) {
+                return '<div class="gb-item"><div class="gb-meta"><b>' + esc(m.name) + '</b><span>' + time(m.created_at) + '</span></div><div class="gb-text">' + esc(m.text) + '</div></div>';
+            }
+            function load(append) {
+                var q = '?limit=' + PAGE + (append && oldest ? '&before=' + oldest : '');
+                fetch(API + '/api/messages' + q, { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        var items = d.list || [];
+                        if (totalEl) totalEl.textContent = d.total;
+                        if (!append) list.innerHTML = '';
+                        if (!items.length && !append) {
+                            list.innerHTML = '<div class="gb-empty">还没有留言，来做第一个吧～</div>';
+                        } else {
+                            items.forEach(function (m) { list.insertAdjacentHTML('beforeend', itemHtml(m)); });
+                            oldest = items[items.length - 1].id;
+                        }
+                        if (moreBtn) moreBtn.style.display = (append || items.length >= PAGE) ? 'inline-block' : 'none';
+                    })
+                    .catch(function () { if (!append) list.innerHTML = '<div class="gb-empty">留言暂时加载失败，稍后再试</div>'; });
+            }
+            load(false);
+            if (moreBtn) moreBtn.addEventListener('click', function () { load(true); });
+
+            sendBtn.addEventListener('click', function () {
+                var text = textEl.value.trim();
+                if (!text) { textEl.focus(); return; }
+                sendBtn.disabled = true;
+                sendBtn.textContent = '发送中…';
+                fetch(API + '/api/messages', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: nameEl.value.trim() || '匿名访客', text: text })
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d.posted) {
+                        textEl.value = '';
+                        if (totalEl) totalEl.textContent = d.total;
+                        load(false);
+                    } else { alert('发送失败：' + (d.error || '未知错误')); }
+                })
+                .catch(function () { alert('发送失败，请检查网络后重试'); })
+                .finally(function () { sendBtn.disabled = false; sendBtn.textContent = '发送留言'; });
             });
         })();
     </script>
