@@ -698,6 +698,10 @@
     $('hudGhosts').style.display = 'block';
     spawnGhosts();
     toast('鬼在你附近刷出来了，开始跑！', 2600);
+    // 关键：准备期 tick 在调用 beginChase 后直接 return，必须在这里重启追逐循环，
+    // 否则鬼虽已生成却不会移动、也不会绘制到地图上。
+    renderMap();
+    S.raf = requestAnimationFrame(tick);
   }
   function tick(){
     if (S.phase !== 'prep' && S.phase !== 'chase') return;
@@ -886,7 +890,7 @@
     distM:distM, moveBy:moveBy, wgs2gcj:wgs2gcj, gcj2wgs:gcj2wgs,
     decodePolyline:decodePolyline, nearestOnRoute:nearestOnRoute,
     windowSpeed:windowSpeed, rankOf:rankOf, MODE_CFG:MODE_CFG, S:S,
-    beginPrep:beginPrep, tick:tick
+    beginPrep:beginPrep, beginChase:beginChase, tick:tick
   };
 })();
 </script>
