@@ -8,6 +8,11 @@
 
 ## 在线工具与项目
 
+### 🔍 拆链 v1.0.0 · 分享口令翻译机
+`chailian.html` · [在线体验](https://geekhub.dpdns.org/chailian.html)
+
+把 B 站分享口令、短链、带追踪参数的链接拆成看得懂的大白话：还原真实目标、来源渠道与追踪参数，标出安装包下载 / App 唤起 / 短链等风险，附一句给长辈看的结论。纯前端本地解析，不跳转、不拉起 App、内容不出浏览器。
+
 ### ⚛️ 声核反应堆 v1.0.0 · 3D 音频可视化
 `reactor.html` · [在线体验](https://geekhub.dpdns.org/reactor.html)
 

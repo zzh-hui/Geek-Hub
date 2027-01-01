@@ -45,6 +45,15 @@
   <p class="sub">网站与 Git Drive 网盘的演进记录 · 新内容在顶部</p>
 
   <div class="item">
+    <h2><span class="date">2027-01-01</span><span class="tag">新工具 · 拆链 v1.0.0</span></h2>
+    <ul>
+      <li>新增 <a href="./chailian.html">拆链 · 分享口令翻译机</a>：把 B 站 App 分享口令、<code>bilibili://</code> 链接、短链与带追踪参数的网址，在本地拆成看得懂的大白话</li>
+      <li>识别出真实目标、来源渠道、追踪参数，并给出红绿灯风险结论与「复制给长辈」的一句话；对安装包下载、App 唤起、短链、仿冒域名分别提醒</li>
+      <li>纯前端单文件运行：不跳转、不拉起 App、不联网请求目标，粘贴的内容不出浏览器</li>
+    </ul>
+  </div>
+
+  <div class="item">
     <h2><span class="date">2027-01-01</span><span class="tag">调整 · 留言区上限</span></h2>
     <ul>
       <li>留言区自动覆盖上限由 <b>100000 条</b>调整为 <b>5000 条</b>：新留言提交后由 Worker 直接清除超出部分的最旧记录，重新部署即生效，无需改动 D1 表结构</li>
