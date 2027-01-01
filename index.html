@@ -612,7 +612,7 @@
         </style>
         <div class="gb-card">
             <h2>💬 留言 / 反馈</h2>
-            <p class="gb-sub">说点什么吧 · 已存 <b id="gbTotal">--</b> 条 · 满 100000 条自动覆盖最早的留言</p>
+            <p class="gb-sub">说点什么吧 · 已存 <b id="gbTotal">--</b> 条 · 满 5000 条自动覆盖最早的留言</p>
             <div class="gb-row">
                 <input id="gbName" class="gb-name" maxlength="24" placeholder="你的称呼（可留空）">
                 <textarea id="gbText" maxlength="500" placeholder="写下你的留言…"></textarea>
@@ -874,7 +874,7 @@
             var sendBtn = document.getElementById('gbSend');
             if (!list || !sendBtn) return;
             var PAGE = 20, oldest = 0;
-            // 置顶公告：前端硬编码，独立于数据库，不参与分页与 10 万条自动覆盖
+            // 置顶公告：前端硬编码，独立于数据库，不参与分页与 5000 条自动覆盖
             var PINNED = {
                 name: '（网站管理员）',
                 text: '已上线留言功能，请各位注意自己的言行举止，不要发送敏感违规违法信息保证聊天开放健康和谐环境，谢谢大家配合🙏（过几天如果留言区太乱，将上线消息审核/禁言/举报等管理措施）',
