@@ -141,12 +141,12 @@
     <h2>开局设置</h2>
     <p class="hint">选出发位置和家（两者相距至少 200 米），高德按出行方式规划回家路线；准备一分钟后鬼在附近出现，跑回家即胜、被抓即败，速度异常自动终止防刷分。</p>
 
-    <div class="row">
-      <label>高德地图 Key（必填，用于底图与路线规划）</label>
+    <div class="row" id="keyRow">
+      <label>高德地图 Key（已内置时可留空）</label>
       <input type="text" id="amapKey" placeholder="高德 JS API / Web 服务 Key">
       <input type="text" id="amapSec" placeholder="安全密钥（选填，JS API 2.0 需要）" style="margin-top:6px">
     </div>
-    <div class="row"><button class="btn sm" id="applyMap">启用高德地图</button> <button class="btn sm" id="useDemo">切回示意地图</button></div>
+    <div class="row" id="mapRow"><button class="btn sm" id="applyMap">启用高德地图</button> <button class="btn sm" id="useDemo">切回示意地图</button></div>
 
     <div class="row">
       <label>出发位置（被鬼追的起点）</label>
@@ -247,6 +247,9 @@
   'use strict';
   var $ = function(id){ return document.getElementById(id); };
   var PI = Math.PI, R = 6371000;
+  // 站点内置高德配置：拿到 Key 后填这里并重新部署，所有访客自动使用，无需各自申请。
+  // 高德控制台请为该 Key 配置域名白名单：geekhub.dpdns.org
+  var AMAP_BUILTIN = { key: '', sec: '' };
   var MODE_CFG = {
     walk: { name:'步行', api:'https://restapi.amap.com/v3/direction/walking',
             limit:3.8, hint:'步行上限 13.7 km/h，超出判定疑似骑行/驾车', ghostBase:3.2 },
@@ -665,7 +668,7 @@
 
   // ---------- 状态机 ----------
   function beginPrep(routeInfo){
-    S.startedAt = Date.now(); S.chaseAt = S.startedAt + S.prepSec*1000;
+    S.startedAt = Date.now(); S.chaseAt = S.startedAt + S.prepSec*1000; S.lastTick = S.startedAt;
     S.phase = 'prep'; S.lives = 3; S.catches = 0; S.distRun = 0;
     S.maxSpeed = 0; S.score = 0; S.samples = []; S.overLimitCount = 0;
     S.offRouteMs = 0; S.ghosts = [];
@@ -696,8 +699,11 @@
     spawnGhosts();
     toast('鬼在你附近刷出来了，开始跑！', 2600);
   }
-  function tick(now){
+  function tick(){
     if (S.phase !== 'prep' && S.phase !== 'chase') return;
+    // 必须统一用 Date.now()（Unix 毫秒）：requestAnimationFrame 回调参数是页面加载后的相对毫秒，
+    // 与 S.chaseAt 相减会得出天文数字般的倒计时。
+    var now = Date.now();
     var dt = Math.min(0.5, (now - (S.lastTick || now))/1000); S.lastTick = now;
     var v = S.player ? windowSpeed(S.samples, now) : 0;
     var kmh = v * 3.6;
@@ -787,7 +793,7 @@
     S.prepSec = parseInt($('prepSeg').querySelector('.on').dataset.v,10);
     S.gCount = parseInt($('gCount').value,10);
     S.gFactor = parseFloat($('speedSeg').querySelector('.on').dataset.v);
-    var key = $('amapKey').value.trim();
+    var key = $('amapKey').value.trim() || AMAP_BUILTIN.key;
     var doStart = function(routeInfo){
       $('routeBox').innerHTML = '规划路线：<b>'+MODE_CFG[S.mode].name+' · '+fmtM(routeInfo.distance)+
         (S.planFailed ? '（示意直线，未接入高德）' : '（高德规划）')+'</b>';
@@ -865,11 +871,22 @@
     if (document.hidden && (S.phase==='prep'||S.phase==='chase')) toast('切到后台会暂停定位，请保持前台亮屏', 3000);
   });
 
+  // 站点内置 Key：自动回填并加载高德底图，访客无需自己申请
+  if (AMAP_BUILTIN.key){
+    $('amapKey').value = AMAP_BUILTIN.key;
+    $('amapSec').value = AMAP_BUILTIN.sec || '';
+    $('keyRow').style.display = 'none';
+    initAmap(AMAP_BUILTIN.key, AMAP_BUILTIN.sec || '').catch(function(e){
+      toast('高德底图加载失败，已用示意地图：'+e.message, 4000);
+    });
+  }
   resizeCanvas(); updateCoordUI(); startWatch(); renderMap();
   window.__gcTest = {
+    AMAP_BUILTIN:AMAP_BUILTIN,
     distM:distM, moveBy:moveBy, wgs2gcj:wgs2gcj, gcj2wgs:gcj2wgs,
     decodePolyline:decodePolyline, nearestOnRoute:nearestOnRoute,
-    windowSpeed:windowSpeed, rankOf:rankOf, MODE_CFG:MODE_CFG, S:S
+    windowSpeed:windowSpeed, rankOf:rankOf, MODE_CFG:MODE_CFG, S:S,
+    beginPrep:beginPrep, tick:tick
   };
 })();
 </script>
