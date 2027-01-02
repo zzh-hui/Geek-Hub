@@ -45,6 +45,15 @@
   <p class="sub">网站与 Git Drive 网盘的演进记录 · 新内容在顶部</p>
 
   <div class="item">
+    <h2><span class="date">2027-01-02</span><span class="tag">躲鬼 · 免 Key 直玩</span></h2>
+    <ul>
+      <li><a href="./ghost-chase.html">躲鬼 · 跑回家挑战</a>内置高德 Web 端 Key 与安全密钥（域名白名单 <code>geekhub.dpdns.org</code>），打开页面即自动加载真实底图，访客无需再申请 Key。</li>
+      <li>新增 Cloudflare Worker 代理 <code>/amap/route</code>：步行 / 骑行 / 驾车三种路线规划统一由云端转发，Web 服务 Key 通过 Worker Secret 保存、不进前端，附带来源校验与限流；修复骑行 v4 无 <code>status</code> 字段与驾车 v5 缺省 <code>polyline</code> 的解析问题。</li>
+      <li>首页与 README 文案同步：成绩只存本地，起终点坐标仅用于实时路线规划，不落库、不记录轨迹。</li>
+    </ul>
+  </div>
+
+  <div class="item">
     <h2><span class="date">2027-01-01</span><span class="tag">新工具 · 躲鬼 v1.0.0</span></h2>
     <ul>
       <li>新增 <a href="./ghost-chase.html">躲鬼 · 跑回家挑战</a>：设出发位置与家（相距不得小于 200 米），按步行 / 骑行 / 驾车调高德规划路线；60 秒准备期后 1~8 只虚拟鬼在附近刷出追击，跑回家即胜、被抓即败。</li>
