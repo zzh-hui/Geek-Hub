@@ -1020,6 +1020,14 @@
         if (dd >= 25 && dd <= 180) pool.push({ i:j, d:dd, score:Math.abs(dd-(minD+maxD)/2) });
       }
     }
+    // 玩家偏离路网较远时，仍只在路网节点刷出，绝不穿墙自由移动
+    if (!pool.length){
+      for (var k=0;k<nodes.length;k++){
+        if (k === pNode || used.indexOf(k) >= 0) continue;
+        var dk = distM(nodes[k], base);
+        if (dk >= 20 && dk <= 400) pool.push({ i:k, d:dk, score:dk });
+      }
+    }
     if (!pool.length) return -1;
     pool.sort(function(a,b){ return a.score - b.score; });
     return pool[Math.floor(Math.random()*Math.min(6, pool.length))].i;
@@ -1254,7 +1262,7 @@
         toast('请先绘制或选用一条不少于 200 米的自定义赛道', 3600);
         $('panel').style.display = 'block'; return;
       }
-      if (!S.player) S.player = { lat:S.home.lat, lng:S.home.lng };
+      if (!S.player || distM(S.player, S.home) > 120) S.player = { lat:S.home.lat, lng:S.home.lng };
       S.planFailed = false;
       S.net = netBuild([S.customRoute]);
       $('routeBox').innerHTML = '自定义赛道：<b>'+(S.customClosed?'闭环 · ':'')+fmtM(clen)+' · 鬼沿赛道追击</b>';
@@ -1270,7 +1278,10 @@
       $('panel').style.display = 'block';
       return;
     }
-    if (!S.player) S.player = { lat:S.home.lat, lng:S.home.lng };
+    if (!S.player || distM(S.player, S.home) > 120){
+      S.player = { lat:S.home.lat, lng:S.home.lng };
+      toast('已把起点作为出发位置（当前定位不在起点附近）', 3200);
+    }
     var key = $('amapKey').value.trim() || AMAP_BUILTIN.key;
     var doStart = function(routeInfo, branches){
       // 主路线 + 沿途支路合并成可走路网，鬼沿边追击，不会穿墙或从正面围堵
