@@ -45,6 +45,15 @@
   <p class="sub">网站与 Git Drive 网盘的演进记录 · 新内容在顶部</p>
 
   <div class="item">
+    <h2><span class="date">2027-01-02</span><span class="tag">躲鬼 v1.1.0 · 导航式输入与自定义赛道</span></h2>
+    <ul>
+      <li>像导航软件一样<b>输入起点 / 终点地名</b>搜索并选定，支持当前位置与地图点选；新增 Worker 代理 <code>/amap/search</code> 查高德地点坐标。</li>
+      <li>新增<b>自定义赛道</b>：可在地图上依次点选沿途点（自动沿道路串联）或实地走一遍录制 GPS 轨迹，支持闭环（如绕汤河公园一圈）、本地命名保存与一键选用，鬼沿赛道追击。</li>
+      <li><b>鬼不再穿墙围堵</b>：主路线 + 沿途支路合成可走路网，鬼按最短路径沿道路移动，优先从玩家身后刷出并加入起跑缓冲；真实底图补上带「我」字的当前位置标记与 GPS 精度圈。</li>
+    </ul>
+  </div>
+
+  <div class="item">
     <h2><span class="date">2027-01-02</span><span class="tag">躲鬼 · 免 Key 直玩</span></h2>
     <ul>
       <li><a href="./ghost-chase.html">躲鬼 · 跑回家挑战</a>内置高德 Web 端 Key 与安全密钥（域名白名单 <code>geekhub.dpdns.org</code>），打开页面即自动加载真实底图，访客无需再申请 Key。</li>
