@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>躲鬼 · 路线追逐挑战</title>
-<meta name="description" content="设好起点和家（直线距离至少 200 米），高德规划路线，一分钟准备后虚拟鬼在附近刷出追击；跑回家即胜、被抓即败，按出行模式检测速度防止刷分，记录得分与段位。成绩只存本地，起终点仅用于实时路线规划。">
+<meta name="description" content="像导航一样输入起点与终点，或自己画/录一条赛道（如绕公园一圈），高德规划路线，鬼只沿道路或赛道从身后追击、不穿墙不围堵；跑回家即胜、被抓即败，按模式检测速度防刷分。">
 <link rel="canonical" href="https://geekhub.dpdns.org/ghost-chase.html">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
 <style>
@@ -98,6 +98,23 @@
     text-shadow:0 0 30px rgba(76,194,255,.5)}
   .prep .txt{margin-top:12px;font-size:1rem;color:var(--txt)}
   .prep .sub{margin-top:6px;font-size:.8rem;color:var(--muted)}
+  .drawbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:22;
+    background:rgba(13,22,37,.97);border:1px solid var(--blue);border-radius:12px;
+    padding:10px 13px;display:none;align-items:center;gap:8px;flex-wrap:wrap;
+    justify-content:center;max-width:calc(100vw - 20px);box-shadow:0 12px 36px rgba(0,0,0,.5)}
+  .drawbar .info{font-size:.8rem;color:var(--txt);white-space:nowrap}
+  @keyframes gcPulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+  .route-item{display:flex;align-items:center;gap:6px;margin-top:6px;
+    background:#0b1524;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:.78rem}
+  .route-item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .route-item .del{color:var(--red);cursor:pointer;padding:0 4px}
+  .suggest{margin-top:6px;max-height:190px;overflow:auto;display:none}
+  .suggest:not(:empty){display:block}
+  .sug-item{background:#0b1524;border:1px solid var(--line);border-radius:8px;
+    padding:7px 9px;margin-bottom:5px;cursor:pointer;font-size:.8rem}
+  .sug-item:hover,.sug-item:active{border-color:var(--blue)}
+  .sug-item b{display:block;color:var(--txt)}
+  .sug-item span{color:var(--muted);font-size:.74rem}
   @media(max-width:560px){
     .top h1{font-size:.9rem}
     .hud{left:8px;top:8px}
@@ -137,9 +154,16 @@
 
   <div class="toast" id="toast"></div>
 
+  <div class="drawbar" id="drawBar">
+    <span class="info" id="drawInfo">已标 0 个点</span>
+    <button class="btn sm" id="drawUndo">撤销</button>
+    <button class="btn sm primary" id="drawDone">完成绘制</button>
+    <button class="btn sm" id="drawCancel">取消</button>
+  </div>
+
   <div class="panel" id="panel">
     <h2>开局设置</h2>
-    <p class="hint">选出发位置和家（两者相距至少 200 米），高德按出行方式规划回家路线；准备一分钟后鬼在附近出现，跑回家即胜、被抓即败，速度异常自动终止防刷分。</p>
+    <p class="hint">鬼只沿真实道路或你画的赛道追击，不会穿墙围堵；准备期后可活动热身，跑回家即胜、被抓即败，速度异常自动终止防刷分。</p>
 
     <div class="row" id="keyRow">
       <label>高德地图 Key（已内置时可留空）</label>
@@ -149,20 +173,48 @@
     <div class="row" id="mapRow"><button class="btn sm" id="applyMap">启用高德地图</button> <button class="btn sm" id="useDemo">切回示意地图</button></div>
 
     <div class="row">
-      <label>出发位置（被鬼追的起点）</label>
-      <div class="seg">
-        <button class="btn sm on" id="homeNow">用当前位置</button>
-        <button class="btn sm" id="homePick">在地图上点选</button>
+      <label>路线来源</label>
+      <div class="seg" id="srcSeg">
+        <button class="btn sm on" data-v="amap">高德规划</button>
+        <button class="btn sm" data-v="custom">自定义赛道</button>
       </div>
+      <div class="coord" id="srcHint">高德按出行方式规划主路与支路，鬼沿真实道路追击</div>
+    </div>
+
+    <div class="row" id="customBox" style="display:none">
+      <label>自定义赛道（如绕公园一圈，高德没有现成路线也能玩）</label>
+      <div class="seg">
+        <button class="btn sm" id="drawBtn">地图点选画路线</button>
+        <button class="btn sm" id="recBtn">实地走一遍录制</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--txt)">
+        <input type="checkbox" id="loopChk" style="width:auto"> 闭环赛道（绕一圈回到起点）
+      </label>
+      <div class="coord" id="customStat">尚未设置赛道，点上方按钮创建</div>
+      <div id="savedRoutes"></div>
+    </div>
+
+    <div class="row" id="homeRow">
+      <label>出发位置（可输入地点，像导航一样搜）</label>
+      <input type="text" id="homeSearch" placeholder="输入地点/地址，如：秦皇岛汤河公园" autocomplete="off">
+      <div class="seg" style="margin-top:6px">
+        <button class="btn sm" id="homeSearchBtn">搜索地点</button>
+        <button class="btn sm on" id="homeNow">当前位置</button>
+        <button class="btn sm" id="homePick">地图点选</button>
+      </div>
+      <div class="suggest" id="homeSuggest"></div>
       <div class="coord" id="homeCoord">正在获取定位…</div>
     </div>
 
-    <div class="row">
-      <label>家的位置（终点，跑回家即获胜）</label>
-      <div class="seg">
-        <button class="btn sm" id="endPick">在地图上点选</button>
-        <button class="btn sm" id="endNow">用当前位置</button>
+    <div class="row" id="endRow">
+      <label>终点 / 家的位置（跑回家即获胜）</label>
+      <input type="text" id="endSearch" placeholder="输入地点/地址，如：秦皇岛人民广场" autocomplete="off">
+      <div class="seg" style="margin-top:6px">
+        <button class="btn sm" id="endSearchBtn">搜索地点</button>
+        <button class="btn sm" id="endPick">地图点选</button>
+        <button class="btn sm" id="endNow">当前位置</button>
       </div>
+      <div class="suggest" id="endSuggest"></div>
       <div class="coord" id="endCoord">未设置</div>
     </div>
 
@@ -206,9 +258,9 @@
     <div class="row" style="margin-top:12px"><button class="btn primary" style="width:100%" id="panelStart">规划路线并开始游戏</button></div>
 
     <div class="note">
-      <b>流程</b>：选出发位置和家（相距不得小于 200 米）→ 点开始，高德按所选模式规划回家路线 → 进入 60 秒准备期（可正常移动、不计分、不刷鬼）→ 鬼在附近刷出开始追击，12 米内贴近 1.2 秒算被抓（3 条命）→ <b>在回家前被抓即失败；抢在鬼之前跑回家即胜利</b>。<br>
+      <b>流程</b>：像导航一样输入起点 / 终点地名，或选「自定义赛道」在地图上点选、实地录制一条路线（如绕汤河公园一圈，相距不得小于 200 米）→ 点开始，高德按所选模式规划主路与支路 → 准备期可热身、不刷鬼 → 鬼只沿道路 / 赛道从你身后刷出，按最短路追击，12 米内贴近 1.2 秒算被抓（3 条命）→ <b>抢在鬼之前到家（跑完一圈）即胜</b>。<br>
       <b>防刷分</b>：用近 6 秒滑动平均速度判定，步行 &gt; 13.7 km/h、骑行 &gt; 34 km/h、驾车 &gt; 130 km/h 且连续两次超阈值即自动终止，本局成绩作废。<br>
-      <b>隐私</b>：成绩与得分只留在你手机里；起终点坐标仅在开局时经本站云端转发给高德用于路线规划，不落库、不记录轨迹。浏览器锁屏或切后台会暂停定位，请保持前台亮屏。
+      <b>隐私</b>：成绩与得分只留在你手机里；搜索地点时关键词、以及起终点坐标经本站云端转发给高德用于查坐标与规划路线，不落库、不记录轨迹。浏览器锁屏或切后台会暂停定位，请保持前台亮屏。
     </div>
   </div>
 
@@ -252,7 +304,8 @@
   var AMAP_BUILTIN = {
     key: '4cc1f2a53748fafe6d926eff8fbcfd0b',
     sec: 'bfeafc0b4e630b4caa9b64eee825de1a5',
-    routeProxy: 'https://ai.geekhub.dpdns.org/amap/route'
+    routeProxy: 'https://ai.geekhub.dpdns.org/amap/route',
+    searchProxy: 'https://ai.geekhub.dpdns.org/amap/search'
   };
   var MODE_CFG = {
     walk: { name:'步行', api:'https://restapi.amap.com/v3/direction/walking',
@@ -371,11 +424,110 @@
     phase:'idle', startedAt:0, prepSec:60, chaseAt:0, mode:'walk',
     gCount:3, gFactor:1.0, lives:3, catches:0, distRun:0, maxSpeed:0,
     score:0, totalScore: parseInt(localStorage.getItem('gc_total_score')||'0',10) || 0,
-    home:null, end:null, player:null, track:[], route:[], routeLen:0,
+    home:null, end:null, player:null, accuracy:20, track:[], route:[], routeLen:0,
     ghosts:[], picking:null, mapMode:'demo', amap:null, amapMarkers:[],
+    layers:null, routeSig:'', trackSig:'', lastMapCenter:null,
     watchId:null, lastPosAt:0, lastTick:0, raf:0, wakeLock:null, samples:[],
-    overLimitCount:0, offRouteMs:0, planFailed:false
+    overLimitCount:0, offRouteMs:0, planFailed:false,
+    // 路线来源与可走路网：鬼只能沿真实道路或自定义赛道移动，不穿墙、不围死
+    src:'amap', net:null, distToEnd:null, customRoute:null, customClosed:false,
+    savedRoutes: (function(){ try{ return JSON.parse(localStorage.getItem('gc_routes')||'[]'); }catch(e){ return []; } })(),
+    drawPts:[], drawing:false, recording:false, recPts:[]
   };
+
+  // ---------- 可走路网（节点 + 边 + 最短路径） ----------
+  var GRID_DEG = 12 / 111320;
+  function netBuild(paths){
+    var nodes = [], adj = [], map = {};
+    function addNode(p){
+      var g = toAmap(p), gx = Math.round(g[0]/GRID_DEG), gy = Math.round(g[1]/GRID_DEG);
+      for (var dx=-1;dx<=1;dx++) for (var dy=-1;dy<=1;dy++){
+        var list = map[(gx+dx)+','+(gy+dy)];
+        if (list) for (var i=0;i<list.length;i++){
+          if (distM(nodes[list[i]], p) < 10) return list[i];
+        }
+      }
+      var idx = nodes.length;
+      nodes.push({ lat:p.lat, lng:p.lng }); adj.push([]);
+      var k = gx+','+gy; (map[k] = map[k] || []).push(idx);
+      return idx;
+    }
+    function link(a, b){
+      if (a === b) return;
+      var len = distM(nodes[a], nodes[b]);
+      if (len < 0.5 || len > 400) return;
+      adj[a].push({ to:b, len:len }); adj[b].push({ to:a, len:len });
+    }
+    (paths || []).forEach(function(pts){
+      if (!pts || pts.length < 2) return;
+      var prev = addNode(pts[0]);
+      for (var i=1;i<pts.length;i++){
+        var a = pts[i-1], b = pts[i], d = distM(a, b);
+        var n = Math.max(1, Math.ceil(d / 30));
+        for (var j=1;j<=n;j++){
+          var t = j/n;
+          var q = { lat:a.lat + (b.lat-a.lat)*t, lng:a.lng + (b.lng-a.lng)*t };
+          var cur = addNode(q); link(prev, cur); prev = cur;
+        }
+      }
+    });
+    return { nodes:nodes, adj:adj };
+  }
+  function netNearest(net, p){
+    if (!net || !net.nodes.length) return { idx:-1, dist:Infinity };
+    var best = Infinity, idx = -1;
+    for (var i=0;i<net.nodes.length;i++){
+      var d = distM(net.nodes[i], p);
+      if (d < best){ best = d; idx = i; }
+    }
+    return { idx:idx, dist:best };
+  }
+  function netDijkstra(net, start){
+    var n = net ? net.nodes.length : 0;
+    var D = new Float64Array(n), P = new Int32Array(n);
+    for (var i=0;i<n;i++){ D[i] = Infinity; P[i] = -1; }
+    if (start < 0 || start >= n) return { dist:D, prev:P };
+    D[start] = 0;
+    var heap = [[0, start]];
+    function push(d, v){
+      heap.push([d,v]); var i = heap.length-1;
+      while (i > 0){ var par = (i-1)>>1; if (heap[par][0] <= d) break; heap[i] = heap[par]; i = par; }
+      heap[i] = [d,v];
+    }
+    function pop(){
+      var top = heap[0], last = heap.pop();
+      if (heap.length){
+        var i = 0;
+        while (true){
+          var l = i*2+1; if (l >= heap.length) break;
+          var r = l+1, c = (r < heap.length && heap[r][0] < heap[l][0]) ? r : l;
+          if (heap[c][0] >= last[0]) break;
+          heap[i] = heap[c]; i = c;
+        }
+        heap[i] = last;
+      }
+      return top;
+    }
+    while (heap.length){
+      var cur = pop(), d = cur[0], v = cur[1];
+      if (d > D[v]) continue;
+      var edges = net.adj[v];
+      for (var k=0;k<edges.length;k++){
+        var e = edges[k], nd = d + e.len;
+        if (nd < D[e.to]){ D[e.to] = nd; P[e.to] = v; push(nd, e.to); }
+      }
+    }
+    return { dist:D, prev:P };
+  }
+  function netPath(res, target){
+    if (!res || target < 0 || !isFinite(res.dist[target])) return [];
+    var out = [], v = target, guard = 0;
+    while (v >= 0 && guard++ < 5000){ out.push(v); v = res.prev[v]; }
+    return out.reverse();
+  }
+  function lerpPt(a, b, t){
+    return { lat:a.lat + (b.lat-a.lat)*t, lng:a.lng + (b.lng-a.lng)*t };
+  }
 
   function toast(msg, ms){
     var t = $('toast'); t.textContent = msg; t.style.display = 'block';
@@ -510,37 +662,75 @@
     ctx.fillStyle = 'rgba(143,163,184,.8)'; ctx.font = '11px sans-serif';
     ctx.fillText('示意地图 · 绿线为规划路线 · 每格 80m', 12, ch-22);
   }
-  function amapMarker(pos, color, label){
-    var g = toAmap(pos);
+  function amapMarker(pos, color, label, size){
+    var g = toAmap(pos), sz = size || 20;
     var m = new AMap.Marker({
-      position: g, offset: new AMap.Pixel(-10,-10),
-      content: '<div style="width:20px;height:20px;border-radius:50%;background:'+color+
+      position: g, offset: new AMap.Pixel(-sz/2,-sz/2),
+      content: '<div style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:'+color+
         ';border:2px solid #fff;box-shadow:0 0 10px '+color+';'+
-        (label ? 'color:#fff;font:10px sans-serif;line-height:16px;text-align:center;"' : '"')+'>'+(label||'')+'</div>',
+        (label ? 'color:#fff;font:bold 10px sans-serif;line-height:'+(sz-4)+'px;text-align:center;"' : '"')+'>'+(label||'')+'</div>',
       zIndex: 120
     });
     S.amap.add(m); return m;
   }
+  function playerContent(){
+    return '<div style="position:relative;width:26px;height:26px">'+
+      '<div style="position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(76,194,255,.7);animation:gcPulse 1.8s ease-out infinite"></div>'+
+      '<div style="position:absolute;inset:0;border-radius:50%;background:#4cc2ff;border:3px solid #fff;'+
+      'box-shadow:0 0 14px #4cc2ff;color:#061320;font:bold 11px/20px sans-serif;text-align:center">我</div></div>';
+  }
+  function ensureLayers(){
+    if (!S.layers) S.layers = { route:null, track:null, home:null, end:null, player:null, acc:null, ghosts:[] };
+    return S.layers;
+  }
   function renderAmap(center){
     if (!S.amap) return;
-    S.amapMarkers.forEach(function(m){ try{ m.setMap(null); }catch(e){} });
-    S.amapMarkers = [];
-    if (S.route.length > 1){
-      S.amapMarkers.push(new AMap.Polyline({
+    var L = ensureLayers();
+    var rsig = S.route.length + ':' + (S.route[0] ? S.route[0].lat.toFixed(5)+','+S.route[0].lng.toFixed(5) : '') +
+      ':' + (S.route.length ? S.route[S.route.length-1].lat.toFixed(5)+','+S.route[S.route.length-1].lng.toFixed(5) : '');
+    if (rsig !== S.routeSig){
+      if (L.route) L.route.setMap(null);
+      L.route = S.route.length > 1 ? new AMap.Polyline({
         path: S.route.map(toAmap), strokeColor:'#4ade80', strokeWeight:5,
         strokeOpacity:.85, lineJoin:'round'
-      }).setMap(S.amap));
+      }).setMap(S.amap) : null;
+      S.routeSig = rsig;
     }
-    if (S.track.length > 1){
-      S.amapMarkers.push(new AMap.Polyline({
+    if (S.track.length !== S.trackSig){
+      if (L.track) L.track.setMap(null);
+      L.track = S.track.length > 1 ? new AMap.Polyline({
         path: S.track.map(toAmap), strokeColor:'#4cc2ff', strokeWeight:3, strokeOpacity:.7
-      }).setMap(S.amap));
+      }).setMap(S.amap) : null;
+      S.trackSig = S.track.length;
     }
-    if (S.home) S.amapMarkers.push(amapMarker(S.home, '#4ade80'));
-    if (S.end) S.amapMarkers.push(amapMarker(S.end, '#ffb84d'));
-    S.ghosts.forEach(function(g){ S.amapMarkers.push(amapMarker(g.pos, '#ff5c6c')); });
-    S.amapMarkers.push(amapMarker(center, '#4cc2ff'));
-    if (S.phase === 'chase' || S.phase === 'prep') S.amap.setCenter(toAmap(center));
+    if (S.home){ if (!L.home) L.home = amapMarker(S.home, '#4ade80', '起', 22); else L.home.setPosition(toAmap(S.home)); }
+    else if (L.home){ L.home.setMap(null); L.home = null; }
+    if (S.end){ if (!L.end) L.end = amapMarker(S.end, '#ffb84d', '家', 22); else L.end.setPosition(toAmap(S.end)); }
+    else if (L.end){ L.end.setMap(null); L.end = null; }
+    // 玩家当前位置：持久「我」标记 + GPS 精度圈，随定位平滑更新
+    var p = center;
+    if (!L.player){
+      L.player = new AMap.Marker({ position:toAmap(p), offset:new AMap.Pixel(-13,-13),
+        content:playerContent(), zIndex:150 });
+      S.amap.add(L.player);
+    } else L.player.setPosition(toAmap(p));
+    var acc = Math.max(12, Math.min(120, S.accuracy || 20));
+    if (!L.acc){
+      L.acc = new AMap.Circle({ center:toAmap(p), radius:acc,
+        fillColor:'#4cc2ff', fillOpacity:.14, strokeColor:'#4cc2ff',
+        strokeOpacity:.45, strokeWeight:1, zIndex:80 });
+      S.amap.add(L.acc);
+    } else { L.acc.setCenter(toAmap(p)); L.acc.setRadius(acc); }
+    while (L.ghosts.length < S.ghosts.length){
+      L.ghosts.push(amapMarker(S.ghosts[L.ghosts.length].pos, '#ff5c6c', '鬼', 22));
+    }
+    while (L.ghosts.length > S.ghosts.length) L.ghosts.pop().setMap(null);
+    S.ghosts.forEach(function(g, i){ L.ghosts[i].setPosition(toAmap(g.pos)); });
+    var moved = !S.lastMapCenter || distM(S.lastMapCenter, p) > 2;
+    if (moved && (S.phase === 'chase' || S.phase === 'prep' || !S.lastMapCenter)){
+      S.amap.setCenter(toAmap(p));
+      S.lastMapCenter = { lat:p.lat, lng:p.lng };
+    }
   }
   function renderMap(){
     var center = S.player || S.home || { lat:34.3416, lng:108.9398 };
@@ -559,6 +749,14 @@
       }
     }
     S.player = p; S.lastPosAt = Date.now();
+    if (fromGPS){
+      S.accuracy = acc || 20;
+      if (S.recording){
+        var last = S.recPts[S.recPts.length-1];
+        if (!last || distM(last, p) > 6) S.recPts.push({ lat:p.lat, lng:p.lng });
+        updateDrawBar();
+      }
+    }
     if (fromGPS && S.phase !== 'idle'){
       S.samples.push({ t: Date.now(), lat:p.lat, lng:p.lng, acc:acc || 0 });
       if (S.samples.length > 40) S.samples.shift();
@@ -592,13 +790,160 @@
   function beginPick(what){
     S.picking = what;
     $('panel').style.display = 'none';
-    toast(what === 'home' ? '点击地图选起点' : '点击地图选终点', 4000);
+    toast(what === 'home' ? '点击地图选起点' : what === 'draw' ? '依次点击地图标出赛道沿途点' : '点击地图选终点', 4000);
   }
   function pickDone(p){
-    if (S.picking === 'home'){ S.home = p; if (!S.player) setPlayer(p, false); }
-    else if (S.picking === 'end'){ S.end = p; $('endPick').classList.remove('on'); $('endNow').classList.remove('on'); }
+    var what = S.picking;
+    if (what === 'home'){ S.home = p; if (!S.player) setPlayer(p, false); }
+    else if (what === 'end'){ S.end = p; $('endPick').classList.remove('on'); $('endNow').classList.remove('on'); }
+    else if (what === 'draw'){
+      if (S.drawPts.length < 80){
+        S.drawPts.push(p);
+        S.customRoute = S.drawPts.slice();
+        S.route = S.customRoute.slice();
+        updateDrawBar(); renderMap();
+      } else toast('最多标 80 个点，请点「完成绘制」', 2500);
+      return;
+    }
     S.picking = null;
     $('panel').style.display = 'block';
+    updateCoordUI(); renderMap();
+  }
+  function routeLenOf(pts){
+    var d = 0;
+    for (var i=1;i<pts.length;i++) d += distM(pts[i-1], pts[i]);
+    return d;
+  }
+  function thinPoints(pts, gap){
+    if (!pts || pts.length < 2) return pts || [];
+    var out = [pts[0]];
+    for (var i=1;i<pts.length;i++) if (distM(out[out.length-1], pts[i]) >= gap) out.push(pts[i]);
+    if (distM(out[out.length-1], pts[pts.length-1]) > 1) out.push(pts[pts.length-1]);
+    return out;
+  }
+  function saveCustomRoute(pts, closed, name){
+    var clean = thinPoints(pts, 6);
+    if (clean.length < 3) return false;
+    var len = routeLenOf(clean) + (closed ? distM(clean[clean.length-1], clean[0]) : 0);
+    if (len < 200) return false;
+    S.customRoute = clean; S.customClosed = !!closed; S.route = clean.slice();
+    S.routeLen = len;
+    S.home = { lat:clean[0].lat, lng:clean[0].lng };
+    S.end = closed ? { lat:clean[0].lat, lng:clean[0].lng } : { lat:clean[clean.length-1].lat, lng:clean[clean.length-1].lng };
+    var item = { id:'r'+Date.now(), name:name || ('我的赛道 '+(S.savedRoutes.length+1)),
+                 pts:clean, closed:!!closed, len:Math.round(len) };
+    S.savedRoutes.unshift(item);
+    if (S.savedRoutes.length > 12) S.savedRoutes.length = 12;
+    try{ localStorage.setItem('gc_routes', JSON.stringify(S.savedRoutes)); }catch(e){}
+    setSrc('custom');
+    renderSavedRoutes(); updateCoordUI(); renderMap();
+    return true;
+  }
+  function renderSavedRoutes(){
+    var box = $('savedRoutes');
+    if (!S.savedRoutes.length){ box.innerHTML = '<div class="coord">暂无已保存赛道</div>'; return; }
+    box.innerHTML = S.savedRoutes.map(function(r){
+      return '<div class="route-item"><span class="nm">'+r.name+' · '+fmtM(r.len)+(r.closed?' · 闭环':'')+'</span>'+
+        '<button class="btn sm" data-use="'+r.id+'">选用</button>'+
+        '<span class="del" data-del="'+r.id+'">✕</span></div>';
+    }).join('');
+    box.querySelectorAll('[data-use]').forEach(function(b){
+      b.onclick = function(){
+        var r = S.savedRoutes.filter(function(x){ return x.id === b.dataset.use; })[0];
+        if (!r) return;
+        S.customRoute = r.pts.slice(); S.customClosed = !!r.closed; S.route = r.pts.slice();
+        S.routeLen = r.len; S.home = { lat:r.pts[0].lat, lng:r.pts[0].lng };
+        S.end = r.closed ? { lat:r.pts[0].lat, lng:r.pts[0].lng } : { lat:r.pts[r.pts.length-1].lat, lng:r.pts[r.pts.length-1].lng };
+        $('loopChk').checked = !!r.closed;
+        setSrc('custom'); updateCoordUI(); renderMap();
+        toast('已选用赛道：'+r.name, 2200);
+      };
+    });
+    box.querySelectorAll('[data-del]').forEach(function(x){
+      x.onclick = function(){
+        S.savedRoutes = S.savedRoutes.filter(function(r){ return r.id !== x.dataset.del; });
+        try{ localStorage.setItem('gc_routes', JSON.stringify(S.savedRoutes)); }catch(e){}
+        renderSavedRoutes();
+      };
+    });
+  }
+  function updateDrawBar(){
+    if (S.recording){
+      $('drawInfo').textContent = '录制中 · '+S.recPts.length+' 点 · '+fmtM(routeLenOf(S.recPts));
+      $('drawDone').textContent = '结束录制';
+      $('drawUndo').style.display = 'none';
+      return;
+    }
+    $('drawInfo').textContent = '已标 '+S.drawPts.length+' 点 · '+fmtM(routeLenOf(S.drawPts));
+    $('drawDone').textContent = '完成绘制';
+    $('drawUndo').style.display = 'inline-block';
+  }
+  function cancelDraw(){
+    S.drawing = false; S.recording = false; S.picking = null;
+    $('drawBar').style.display = 'none';
+    $('panel').style.display = 'block';
+    renderMap();
+  }
+  function beginDraw(){
+    if (S.mapMode !== 'amap'){ toast('自定义赛道请先启用高德地图'); return; }
+    S.recording = false; S.drawing = true; S.drawPts = []; S.picking = 'draw';
+    $('panel').style.display = 'none'; $('drawBar').style.display = 'flex';
+    updateDrawBar(); toast('依次点击地图标出沿途点，点「完成绘制」结束', 4000);
+  }
+  function beginRecording(){
+    if (!navigator.geolocation){ toast('当前浏览器不支持定位录制'); return; }
+    S.drawing = false; S.recording = true; S.recPts = []; S.picking = null;
+    startWatch();
+    $('panel').style.display = 'none'; $('drawBar').style.display = 'flex';
+    updateDrawBar(); toast('边走边自动记录，走完一圈点「结束录制」', 4200);
+  }
+  function finishDraw(){
+    if (S.recording){
+      var pts = thinPoints(S.recPts, 6);
+      S.recording = false; $('drawBar').style.display = 'none'; $('panel').style.display = 'block';
+      var closed = $('loopChk').checked;
+      if (saveCustomRoute(pts, closed)) toast('赛道已保存，可直接开始游戏', 3000);
+      else toast('轨迹太短（需至少 200 米），请重新录制', 3600);
+      return;
+    }
+    var raw = S.drawPts.slice();
+    S.drawing = false; S.picking = null;
+    $('drawBar').style.display = 'none'; $('panel').style.display = 'block';
+    if (raw.length < 2){ toast('至少标 2 个点', 2600); return; }
+    var closedDraw = $('loopChk').checked;
+    var chain = [];
+    var pairs = [];
+    for (var i=1;i<raw.length;i++) pairs.push([raw[i-1], raw[i]]);
+    if (closedDraw) pairs.push([raw[raw.length-1], raw[0]]);
+    // 相邻点较近时直接连，较远时逐段调高德沿真实道路连接
+    var jobs = pairs.map(function(pr){
+      var d = distM(pr[0], pr[1]);
+      if (d <= 80 || d > 3000) return Promise.resolve([pr[0], pr[1]]);
+      return planRoute(S.mode, pr[0], pr[1]).then(function(info){ return info.points; })
+        .catch(function(){ return [pr[0], pr[1]]; });
+    });
+    toast('正在把各点连成道路，请稍候…', 5000);
+    Promise.all(jobs).then(function(parts){
+      parts.forEach(function(seg){ chain = chain.concat(seg); });
+      if (saveCustomRoute(chain, closedDraw)) toast('赛道已保存，鬼将沿这条路追你', 3200);
+      else toast('赛道太短（需至少 200 米），请重新绘制', 3600);
+    });
+  }
+  function setSrc(v){
+    S.src = v;
+    $('srcSeg').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === v); });
+    $('customBox').style.display = v === 'custom' ? 'block' : 'none';
+    $('homeRow').style.display = v === 'custom' ? 'none' : 'block';
+    $('endRow').style.display = v === 'custom' ? 'none' : 'block';
+    $('srcHint').textContent = v === 'custom'
+      ? '起点与终点由赛道决定，鬼沿你画的道路追击'
+      : '高德按出行方式规划主路与支路，鬼沿真实道路追击';
+    if (v === 'custom' && S.customRoute){
+      $('customStat').textContent = '当前赛道：'+fmtM(S.routeLen||routeLenOf(S.customRoute))+
+        (S.customClosed ? ' · 闭环' : '')+' · '+S.customRoute.length+' 个路点';
+    } else if (v === 'custom'){
+      $('customStat').textContent = '尚未设置赛道，点上方按钮创建或选用已保存赛道';
+    }
     updateCoordUI(); renderMap();
   }
   cv.addEventListener('click', function(e){
@@ -607,6 +952,39 @@
     var center = S.player || S.home || { lat:34.3416, lng:108.9398 };
     pickDone(unproj(e.clientX-r.left, e.clientY-r.top, center));
   });
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function searchPlace(q, target, box){
+    if (!q.trim()){ toast('请输入地点或地址'); return; }
+    box.innerHTML = '<div class="coord">搜索中…</div>';
+    fetch(AMAP_BUILTIN.searchProxy + '?q=' + encodeURIComponent(q.trim()))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (d.error) throw new Error(d.error);
+        var list = d.list || [];
+        if (!list.length){ box.innerHTML = '<div class="coord">没找到该地点，试试更简短的关键词</div>'; return; }
+        box.innerHTML = list.map(function(it, i){
+          return '<div class="sug-item" data-i="'+i+'"><b>'+escHtml(it.name)+'</b><span>'+escHtml(it.address)+'</span></div>';
+        }).join('');
+        box.querySelectorAll('[data-i]').forEach(function(el){
+          el.onclick = function(){
+            var it = list[parseInt(el.dataset.i,10)];
+            var ll = it.location.split(',');
+            var p = fromAmap([parseFloat(ll[0]), parseFloat(ll[1])]); // 高德 GCJ-02 -> WGS84
+            if (target === 'home'){ S.home = p; if (!S.player) setPlayer(p, false); }
+            else { S.end = p; $('endPick').classList.remove('on'); $('endNow').classList.remove('on'); }
+            box.innerHTML = '';
+            updateCoordUI();
+            if (S.amap && S.mapMode === 'amap' && S.amap.setZoomAndCenter) S.amap.setZoomAndCenter(15, toAmap(p));
+            renderMap();
+            toast((target === 'home' ? '出发位置' : '终点') + '已设为：' + it.name, 2600);
+          };
+        });
+      }).catch(function(e){ box.innerHTML = ''; toast('地点搜索失败：'+e.message, 3600); });
+  }
   function updateCoordUI(){
     $('homeCoord').textContent = S.home ? '出发位置：'+coordText(S.home) : '未设置';
     $('endCoord').textContent = S.end ? '家的位置：'+coordText(S.end) : '未设置';
@@ -623,48 +1001,114 @@
     }
   }
 
-  // ---------- 鬼 ----------
+  // ---------- 鬼：只沿可走路网追击，不穿墙、不刷在玩家前方堵门 ----------
+  function hasNet(){ return !!(S.net && S.net.nodes.length >= 4); }
+  function pickBehindNode(base, pNode, minD, maxD, used){
+    if (!hasNet()) return -1;
+    var nodes = S.net.nodes, pEnd = S.distToEnd ? S.distToEnd.dist[pNode] : Infinity;
+    var pool = [];
+    for (var i=0;i<nodes.length;i++){
+      if (i === pNode || used.indexOf(i) >= 0) continue;
+      var d = distM(nodes[i], base);
+      var behind = !isFinite(pEnd) || (S.distToEnd && isFinite(S.distToEnd.dist[i]) && S.distToEnd.dist[i] > pEnd + 20);
+      if (d >= minD && d <= maxD && behind) pool.push({ i:i, d:d, score:Math.abs(d-(minD+maxD)/2) });
+    }
+    if (!pool.length){
+      for (var j=0;j<nodes.length;j++){
+        if (j === pNode || used.indexOf(j) >= 0) continue;
+        var dd = distM(nodes[j], base);
+        if (dd >= 25 && dd <= 180) pool.push({ i:j, d:dd, score:Math.abs(dd-(minD+maxD)/2) });
+      }
+    }
+    if (!pool.length) return -1;
+    pool.sort(function(a,b){ return a.score - b.score; });
+    return pool[Math.floor(Math.random()*Math.min(6, pool.length))].i;
+  }
   function spawnGhosts(){
     var base = S.player || S.home, cfg = MODE_CFG[S.mode];
     var spd = cfg.ghostBase * S.gFactor;
     S.ghosts = [];
+    var pNode = hasNet() ? netNearest(S.net, base).idx : -1;
+    var used = [];
     for (var i=0;i<S.gCount;i++){
-      // 玩家附近 45~90 米刷出
-      var ang = (2*PI*i/S.gCount) + (Math.random()-0.5)*0.6;
-      var d = 45 + Math.random()*45;
-      S.ghosts.push({
-        pos: moveBy(base, Math.cos(ang)*d, Math.sin(ang)*d),
-        speed: spd*(0.9 + Math.random()*0.2),
-        phase: Math.random()*6, swarm:(Math.random()-0.5)*0.35, nearMs:0
-      });
+      var node = pickBehindNode(base, pNode, 45, 95, used);
+      if (node >= 0){
+        used.push(node);
+        S.ghosts.push({
+          node:node, path:[], pathAt:0, t:0, pos:{ lat:S.net.nodes[node].lat, lng:S.net.nodes[node].lng },
+          speed: spd*(0.9 + Math.random()*0.2),
+          phase: Math.random()*6, swarm:(Math.random()-0.5)*0.35, nearMs:0
+        });
+      } else {
+        // 降级：路网不可用时才允许自由移动
+        var ang = (2*PI*i/S.gCount) + (Math.random()-0.5)*0.6, d = 45 + Math.random()*45;
+        S.ghosts.push({
+          node:-1, path:[], pathAt:0, t:0,
+          pos: moveBy(base, Math.cos(ang)*d, Math.sin(ang)*d),
+          speed: spd*(0.9 + Math.random()*0.2),
+          phase: Math.random()*6, swarm:(Math.random()-0.5)*0.35, nearMs:0
+        });
+      }
     }
+  }
+  function ghostStepOnNet(g, pNode, step, now){
+    if (!hasNet() || g.node < 0) return false;
+    if (!g.path.length || g.path[0] !== g.node || now - g.pathAt > 700){
+      g.path = netPath(netDijkstra(S.net, g.node), pNode);
+      if (!g.path.length) g.path = [g.node];
+      g.pathAt = now;
+    }
+    var remain = step, guard = 0;
+    while (g.path.length > 1 && remain > 0 && guard++ < 200){
+      var a = g.path[0], b = g.path[1];
+      var segLen = distM(S.net.nodes[a], S.net.nodes[b]);
+      if (segLen < 0.5){ g.path.shift(); g.t = 0; continue; }
+      var left = segLen * (1 - g.t);
+      if (remain < left){ g.t += remain / segLen; remain = 0; }
+      else { remain -= left; g.path.shift(); g.node = b; g.t = 0; }
+    }
+    var a2 = S.net.nodes[g.node], b2 = g.path.length > 1 ? S.net.nodes[g.path[1]] : a2;
+    g.pos = lerpPt(a2, b2, g.t);
+    return true;
   }
   function stepGhosts(dt, now){
     var p = S.player; if (!p) return;
+    var pNode = hasNet() ? netNearest(S.net, p).idx : -1;
     var nearest = 99999, warn = false, lines = [];
-    S.ghosts.forEach(function(g, idx){
+    for (var idx=0; idx<S.ghosts.length; idx++){
+      var g = S.ghosts[idx];
       var d = distM(g.pos, p);
       nearest = Math.min(nearest, d);
       if (d < 40) warn = true;
-      var north = (p.lat - g.pos.lat)*111320;
-      var east = (p.lng - g.pos.lng)*(111320*Math.cos(rad(p.lat)) || 1);
-      var ang = Math.atan2(east, north) + g.swarm*(d > 35 ? 1 : 0.2);
-      var step = Math.min(g.speed*(d < 50 ? 1.12 : 1)*dt, Math.max(0, d-1));
-      g.pos = moveBy(g.pos, Math.cos(ang)*step + (Math.random()-0.5)*0.35,
-                            Math.sin(ang)*step + (Math.random()-0.5)*0.35);
+      var step = g.speed*(d < 50 ? 1.12 : 1)*dt;
+      if (!ghostStepOnNet(g, pNode, step, now)){
+        // 仅示意地图降级模式才允许直线穿行
+        var north = (p.lat - g.pos.lat)*111320;
+        var east = (p.lng - g.pos.lng)*(111320*Math.cos(rad(p.lat)) || 1);
+        var ang = Math.atan2(east, north) + g.swarm*(d > 35 ? 1 : 0.2);
+        g.pos = moveBy(g.pos, Math.cos(ang)*Math.min(step, Math.max(0, d-1)) + (Math.random()-0.5)*0.35,
+                              Math.sin(ang)*Math.min(step, Math.max(0, d-1)) + (Math.random()-0.5)*0.35);
+      }
       var nd = distM(g.pos, p);
       if (nd < 12){
         g.nearMs += dt*1000;
         if (g.nearMs > 1200){
           g.nearMs = 0; S.lives--; S.catches++;
-          var a = Math.random()*2*PI;
-          g.pos = moveBy(p, Math.cos(a)*140, Math.sin(a)*140);
+          var resetNode = pickBehindNode(p, pNode, 120, 200, []);
+          if (resetNode >= 0){
+            g.node = resetNode; g.path = []; g.pathAt = 0; g.t = 0;
+            g.pos = { lat:S.net.nodes[resetNode].lat, lng:S.net.nodes[resetNode].lng };
+          } else {
+            var a = Math.random()*2*PI;
+            g.node = -1; g.path = []; g.t = 0;
+            g.pos = moveBy(p, Math.cos(a)*140, Math.sin(a)*140);
+          }
           toast(S.lives > 0 ? '被抓到了！还剩 '+S.lives+' 条命' : '三条命都用完了', 2400);
           if (S.lives <= 0){ finish(false, '被鬼抓住了'); return; }
         }
       } else g.nearMs = Math.max(0, g.nearMs - dt*1000);
       lines.push('<div class="gline'+(nd<40?' near':'')+'"><span class="gdot"></span>鬼 '+(idx+1)+' · '+Math.round(nd)+' m</div>');
-    });
+    }
     $('ghostList').innerHTML = lines.join('');
     $('hudDist').innerHTML = '最近的鬼：<b>'+Math.round(nearest)+' m</b>';
     $('hudDist').className = 'pill' + (nearest < 40 ? ' warn' : '');
@@ -680,13 +1124,17 @@
     S.track = S.player ? [{ lat:S.player.lat, lng:S.player.lng }] : [];
     if (routeInfo){ S.route = routeInfo.points; S.routeLen = routeInfo.distance; }
     else S.route = [];
+    var endNode = hasNet() ? netNearest(S.net, S.end || S.home).idx : -1;
+    S.distToEnd = endNode >= 0 ? netDijkstra(S.net, endNode) : null;
     $('panel').style.display = 'none'; $('over').style.display = 'none';
     $('prep').style.display = 'flex'; $('stopBtn').style.display = 'inline-block';
     $('startBtn').textContent = '进行中'; $('startBtn').disabled = true;
     $('hudState').innerHTML = '准备时间：<b>'+S.prepSec+' 秒</b>';
     $('hudState').className = 'pill big amber';
     $('hudRoute').style.display = 'block';
-    $('hudRoute').innerHTML = '规划路线：<b>'+MODE_CFG[S.mode].name+' '+fmtM(S.routeLen)+'</b>';
+    $('hudRoute').innerHTML = (S.src === 'custom' ? '自定义赛道：<b>' : '规划路线：<b>')+
+      (S.src === 'custom' ? (S.customClosed ? '闭环 · ' : '') : MODE_CFG[S.mode].name+' ')+
+      fmtM(S.routeLen)+(hasNet() ? ' · 鬼沿路追击' : '')+'</b>';
     $('hudDist').style.display = 'none'; $('hudGhosts').style.display = 'none';
     $('hudSpeed').style.display = 'block'; $('hudOff').style.display = 'none';
     startWatch();
@@ -758,8 +1206,15 @@
       else if (nr.dist < 90){ S.offRouteMs = 0; $('hudOff').style.display = 'none'; }
     }
 
-    if (S.end && S.player && distM(S.player, S.end) < 25){
-      finish(true, '抢在鬼之前跑回了家'); return;
+    if (S.end && S.player){
+      var won = S.src === 'custom' && S.customClosed
+        ? (nearestOnRoute(S.player, S.route).progress >= 0.90 &&
+           distM(S.player, S.end) < 60 && S.distRun > Math.min(200, S.routeLen*0.3))
+        : (distM(S.player, S.end) < 25);
+      if (won){
+        finish(true, S.src === 'custom' && S.customClosed ? '跑完一圈回到起点！' : '抢在鬼之前跑回了家');
+        return;
+      }
     }
     stepGhosts(dt, now);
     if (S.phase !== 'chase') return;
@@ -789,7 +1244,25 @@
     $('over').style.display = 'flex';
   }
   function start(){
-    if (!S.home){ toast('先获取定位，或在地图上点选出发位置'); $('panel').style.display='block'; return; }
+    S.mode = $('modeSeg').querySelector('.on').dataset.v;
+    S.prepSec = parseInt($('prepSeg').querySelector('.on').dataset.v,10);
+    S.gCount = parseInt($('gCount').value,10);
+    S.gFactor = parseFloat($('speedSeg').querySelector('.on').dataset.v);
+    if (S.src === 'custom'){
+      var clen = S.routeLen || (S.customRoute ? routeLenOf(S.customRoute) : 0);
+      if (!S.customRoute || S.customRoute.length < 3 || clen < 200){
+        toast('请先绘制或选用一条不少于 200 米的自定义赛道', 3600);
+        $('panel').style.display = 'block'; return;
+      }
+      if (!S.player) S.player = { lat:S.home.lat, lng:S.home.lng };
+      S.planFailed = false;
+      S.net = netBuild([S.customRoute]);
+      $('routeBox').innerHTML = '自定义赛道：<b>'+(S.customClosed?'闭环 · ':'')+fmtM(clen)+' · 鬼沿赛道追击</b>';
+      beginPrep({ points:S.customRoute.slice(), distance:clen });
+      toast('赛道已就绪，'+S.prepSec+' 秒后鬼从身后刷出', 2600);
+      return;
+    }
+    if (!S.home){ toast('先获取定位，或在地图上点选 / 输入出发位置'); $('panel').style.display='block'; return; }
     if (!S.end){ toast('请先设置「家的位置」作为终点'); $('panel').style.display='block'; return; }
     var gap = distM(S.home, S.end);
     if (gap < 200){
@@ -798,33 +1271,40 @@
       return;
     }
     if (!S.player) S.player = { lat:S.home.lat, lng:S.home.lng };
-    S.mode = $('modeSeg').querySelector('.on').dataset.v;
-    S.prepSec = parseInt($('prepSeg').querySelector('.on').dataset.v,10);
-    S.gCount = parseInt($('gCount').value,10);
-    S.gFactor = parseFloat($('speedSeg').querySelector('.on').dataset.v);
     var key = $('amapKey').value.trim() || AMAP_BUILTIN.key;
-    var doStart = function(routeInfo){
+    var doStart = function(routeInfo, branches){
+      // 主路线 + 沿途支路合并成可走路网，鬼沿边追击，不会穿墙或从正面围堵
+      S.net = netBuild([routeInfo.points].concat(branches || []));
       $('routeBox').innerHTML = '规划路线：<b>'+MODE_CFG[S.mode].name+' · '+fmtM(routeInfo.distance)+
-        (S.planFailed ? '（示意直线，未接入高德）' : '（高德规划）')+'</b>';
+        (S.planFailed ? '（示意直线）' : '（高德规划 · 鬼沿路网追击）')+'</b>';
       beginPrep(routeInfo);
-      toast('路线已就绪，'+S.prepSec+' 秒后鬼在附近出现', 2600);
+      toast('路线已就绪，'+S.prepSec+' 秒后鬼在身后道路刷出', 2600);
     };
     if (key){
       $('panelStart').disabled = true; $('panelStart').textContent = '正在规划路线…';
       planRoute(S.mode, S.home, S.end, key).then(function(info){
-        $('panelStart').disabled = false; $('panelStart').textContent = '规划路线并开始游戏';
-        S.planFailed = false;
-        doStart(info);
+        var pts = info.points, jobs = [];
+        [0.2, 0.4, 0.6, 0.8].forEach(function(f){
+          var i = Math.max(1, Math.min(pts.length-2, Math.floor(pts.length*f)));
+          jobs.push(planRoute(S.mode, pts[i], S.end).then(function(x){ return x.points; })
+            .catch(function(){ return null; }));
+        });
+        return Promise.all(jobs).then(function(branches){
+          $('panelStart').disabled = false; $('panelStart').textContent = '规划路线并开始游戏';
+          S.planFailed = false;
+          doStart(info, branches.filter(Boolean));
+        });
       }).catch(function(e){
         $('panelStart').disabled = false; $('panelStart').textContent = '规划路线并开始游戏';
         S.planFailed = true;
         toast('高德路线规划失败：'+e.message+'，将以直线路线继续', 4200);
-        doStart({ points:[S.home, S.end], distance:distM(S.home, S.end) });
+        S.net = netBuild([[S.home, S.end]]);
+        doStart({ points:[S.home, S.end], distance:distM(S.home, S.end) }, []);
       });
     } else {
       S.planFailed = true;
-      toast('未填高德 Key：以直线示意路线开始，填写后可启用真实规划', 3600);
-      doStart({ points:[S.home, S.end], distance:distM(S.home, S.end) });
+      S.net = netBuild([[S.home, S.end]]);
+      doStart({ points:[S.home, S.end], distance:distM(S.home, S.end) }, []);
     }
   }
 
@@ -846,6 +1326,10 @@
   };
   $('homePick').onclick = function(){ beginPick('home'); };
   $('endPick').onclick = function(){ beginPick('end'); };
+  $('homeSearchBtn').onclick = function(){ searchPlace($('homeSearch').value, 'home', $('homeSuggest')); };
+  $('endSearchBtn').onclick = function(){ searchPlace($('endSearch').value, 'end', $('endSuggest')); };
+  $('homeSearch').onkeydown = function(e){ if (e.key === 'Enter') $('homeSearchBtn').click(); };
+  $('endSearch').onkeydown = function(e){ if (e.key === 'Enter') $('endSearchBtn').click(); };
   $('endNow').onclick = function(){
     if (!S.player){ startWatch(); toast('正在获取定位，请稍后再点一次'); return; }
     S.end = { lat:S.player.lat, lng:S.player.lng };
@@ -875,6 +1359,20 @@
     initAmap(k, $('amapSec').value.trim() || AMAP_BUILTIN.sec || '').catch(function(e){ toast('高德地图启用失败：'+e.message, 4000); });
   };
   $('useDemo').onclick = useDemo;
+  bindSeg('srcSeg', function(b){ setSrc(b.dataset.v); });
+  $('drawBtn').onclick = beginDraw;
+  $('recBtn').onclick = beginRecording;
+  $('drawUndo').onclick = function(){
+    if (S.recording) return;
+    S.drawPts.pop(); S.customRoute = S.drawPts.slice(); S.route = S.customRoute.slice();
+    updateDrawBar(); renderMap();
+  };
+  $('drawDone').onclick = finishDraw;
+  $('drawCancel').onclick = cancelDraw;
+  $('loopChk').onchange = function(){
+    if (S.customRoute && S.src === 'custom'){ S.customClosed = this.checked; renderMap(); }
+  };
+  renderSavedRoutes();
   window.addEventListener('resize', function(){ resizeCanvas(); renderMap(); });
   document.addEventListener('visibilitychange', function(){
     if (document.hidden && (S.phase==='prep'||S.phase==='chase')) toast('切到后台会暂停定位，请保持前台亮屏', 3000);
