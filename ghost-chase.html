@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>躲鬼 · 路线追逐挑战</title>
-<meta name="description" content="设好起点和家（直线距离至少 200 米），高德规划路线，一分钟准备后虚拟鬼在附近刷出追击；跑回家即胜、被抓即败，按出行模式检测速度防止刷分，记录得分与段位。纯前端，位置不上传。">
+<meta name="description" content="设好起点和家（直线距离至少 200 米），高德规划路线，一分钟准备后虚拟鬼在附近刷出追击；跑回家即胜、被抓即败，按出行模式检测速度防止刷分，记录得分与段位。成绩只存本地，起终点仅用于实时路线规划。">
 <link rel="canonical" href="https://geekhub.dpdns.org/ghost-chase.html">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
 <style>
@@ -208,7 +208,7 @@
     <div class="note">
       <b>流程</b>：选出发位置和家（相距不得小于 200 米）→ 点开始，高德按所选模式规划回家路线 → 进入 60 秒准备期（可正常移动、不计分、不刷鬼）→ 鬼在附近刷出开始追击，12 米内贴近 1.2 秒算被抓（3 条命）→ <b>在回家前被抓即失败；抢在鬼之前跑回家即胜利</b>。<br>
       <b>防刷分</b>：用近 6 秒滑动平均速度判定，步行 &gt; 13.7 km/h、骑行 &gt; 34 km/h、驾车 &gt; 130 km/h 且连续两次超阈值即自动终止，本局成绩作废。<br>
-      <b>隐私</b>：纯前端运行，不架服务器，位置与成绩只留在你手机里。浏览器锁屏或切后台会暂停定位，请保持前台亮屏。
+      <b>隐私</b>：成绩与得分只留在你手机里；起终点坐标仅在开局时经本站云端转发给高德用于路线规划，不落库、不记录轨迹。浏览器锁屏或切后台会暂停定位，请保持前台亮屏。
     </div>
   </div>
 
@@ -247,9 +247,13 @@
   'use strict';
   var $ = function(id){ return document.getElementById(id); };
   var PI = Math.PI, R = 6371000;
-  // 站点内置高德配置：拿到 Key 后填这里并重新部署，所有访客自动使用，无需各自申请。
-  // 高德控制台请为该 Key 配置域名白名单：geekhub.dpdns.org
-  var AMAP_BUILTIN = { key: '', sec: '' };
+  // 站点内置高德配置：所有访客自动使用，无需各自申请 Key。
+  // JS Key 配域名白名单 geekhub.dpdns.org；路线规划走本站 Worker 代理，Web 服务 Key 不进前端。
+  var AMAP_BUILTIN = {
+    key: '4cc1f2a53748fafe6d926eff8fbcfd0b',
+    sec: 'bfeafc0b4e630b4caa9b64eee825de1a5',
+    routeProxy: 'https://ai.geekhub.dpdns.org/amap/route'
+  };
   var MODE_CFG = {
     walk: { name:'步行', api:'https://restapi.amap.com/v3/direction/walking',
             limit:3.8, hint:'步行上限 13.7 km/h，超出判定疑似骑行/驾车', ghostBase:3.2 },
@@ -416,16 +420,16 @@
     resizeCanvas(); renderMap();
     toast('已切回示意地图');
   }
-  // 调高德路线规划，返回 {points, distance, duration}
+  // 调本站高德路线代理，返回 {points, distance, duration}（用户 Key 不进前端，Web 服务 Key 只在云端）
   function planRoute(mode, startWGS, endWGS, key){
-    var cfg = MODE_CFG[mode], s = toAmap(startWGS), e = toAmap(endWGS);
-    var q = 'key=' + encodeURIComponent(key) +
+    var s = toAmap(startWGS), e = toAmap(endWGS);
+    var url = AMAP_BUILTIN.routeProxy + '?mode=' + encodeURIComponent(mode) +
       '&origin=' + s[0].toFixed(6) + ',' + s[1].toFixed(6) +
       '&destination=' + e[0].toFixed(6) + ',' + e[1].toFixed(6);
-    if (mode === 'drive') q += '&show_fields=cost';
-    var url = cfg.api + '?' + q;
     return fetch(url, { mode:'cors' }).then(function(r){ return r.json(); }).then(function(d){
-      if (d.status !== '1') throw new Error((d.info || d.message || '路线规划失败') + '（' + d.errcode + '）');
+      if (d.error) throw new Error(d.error);
+      // 骑行 v4 返回 {data:{paths:...}}，无 status 字段；步行/驾车返回 {status:'1', route:{paths:...}}
+      if (d.status && d.status !== '1') throw new Error((d.info || d.message || '路线规划失败') + '（' + d.errcode + '）');
       var root = d.route || d.data || {};
       var path = (root.paths || [])[0];
       if (!path) throw new Error('没有可用路线');
@@ -434,8 +438,9 @@
         decodePolyline(st.polyline || '').forEach(function(p){ pts.push(p); });
       });
       if (pts.length < 2) pts = [startWGS, endWGS];
+      var dur = path.duration || (path.cost && path.cost.duration) || 0;
       return { points: pts, distance: parseFloat(path.distance) || distM(startWGS, endWGS),
-               duration: parseFloat(path.duration) || 0 };
+               duration: parseFloat(dur) || 0 };
     });
   }
 
@@ -865,9 +870,9 @@
   });
   $('gCount').oninput = function(){ $('gCountVal').textContent = this.value; };
   $('applyMap').onclick = function(){
-    var k = $('amapKey').value.trim();
+    var k = $('amapKey').value.trim() || AMAP_BUILTIN.key;
     if (!k){ toast('请先填入高德 Key'); return; }
-    initAmap(k, $('amapSec').value.trim()).catch(function(e){ toast('高德地图启用失败：'+e.message, 4000); });
+    initAmap(k, $('amapSec').value.trim() || AMAP_BUILTIN.sec || '').catch(function(e){ toast('高德地图启用失败：'+e.message, 4000); });
   };
   $('useDemo').onclick = useDemo;
   window.addEventListener('resize', function(){ resizeCanvas(); renderMap(); });
@@ -880,6 +885,7 @@
     $('amapKey').value = AMAP_BUILTIN.key;
     $('amapSec').value = AMAP_BUILTIN.sec || '';
     $('keyRow').style.display = 'none';
+    $('applyMap').textContent = '重载高德底图';
     initAmap(AMAP_BUILTIN.key, AMAP_BUILTIN.sec || '').catch(function(e){
       toast('高德底图加载失败，已用示意地图：'+e.message, 4000);
     });
@@ -890,7 +896,7 @@
     distM:distM, moveBy:moveBy, wgs2gcj:wgs2gcj, gcj2wgs:gcj2wgs,
     decodePolyline:decodePolyline, nearestOnRoute:nearestOnRoute,
     windowSpeed:windowSpeed, rankOf:rankOf, MODE_CFG:MODE_CFG, S:S,
-    beginPrep:beginPrep, beginChase:beginChase, tick:tick
+    beginPrep:beginPrep, beginChase:beginChase, tick:tick, planRoute:planRoute
   };
 })();
 </script>
