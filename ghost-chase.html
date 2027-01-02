@@ -1006,31 +1006,31 @@
   function pickBehindNode(base, pNode, minD, maxD, used){
     if (!hasNet()) return -1;
     var nodes = S.net.nodes, pEnd = S.distToEnd ? S.distToEnd.dist[pNode] : Infinity;
-    var pool = [];
-    for (var i=0;i<nodes.length;i++){
-      if (i === pNode || used.indexOf(i) >= 0) continue;
-      var d = distM(nodes[i], base);
-      var behind = !isFinite(pEnd) || (S.distToEnd && isFinite(S.distToEnd.dist[i]) && S.distToEnd.dist[i] > pEnd + 20);
-      if (d >= minD && d <= maxD && behind) pool.push({ i:i, d:d, score:Math.abs(d-(minD+maxD)/2) });
-    }
-    if (!pool.length){
-      for (var j=0;j<nodes.length;j++){
-        if (j === pNode || used.indexOf(j) >= 0) continue;
-        var dd = distM(nodes[j], base);
-        if (dd >= 25 && dd <= 180) pool.push({ i:j, d:dd, score:Math.abs(dd-(minD+maxD)/2) });
+    function pick(lo, hi, test){
+      var pool = [];
+      for (var i=0;i<nodes.length;i++){
+        if (i === pNode || used.indexOf(i) >= 0) continue;
+        var d = distM(nodes[i], base);
+        if (d < lo || d > hi) continue;
+        var e = S.distToEnd ? S.distToEnd.dist[i] : Infinity;
+        if (test(d, e)) pool.push({ i:i, score:Math.abs(d-(lo+hi)/2) });
       }
+      if (!pool.length) return -1;
+      pool.sort(function(a,b){ return a.score - b.score; });
+      return pool[Math.floor(Math.random()*Math.min(6, pool.length))].i;
     }
+    var behind = function(d,e){ return !isFinite(pEnd) || e > pEnd + 20; };
+    var r = pick(minD, maxD, behind);
+    if (r >= 0) return r;
+    r = pick(45, 180, behind);
+    if (r >= 0) return r;
+    // 玩家在起点时身后无路：只在前方较远处刷出，不贴脸、不堵在通往家的近处
+    r = pick(70, 160, function(d,e){ return !isFinite(pEnd) || e >= pEnd - 50; });
+    if (r >= 0) return r;
+    r = pick(60, 300, function(){ return true; });
+    if (r >= 0) return r;
     // 玩家偏离路网较远时，仍只在路网节点刷出，绝不穿墙自由移动
-    if (!pool.length){
-      for (var k=0;k<nodes.length;k++){
-        if (k === pNode || used.indexOf(k) >= 0) continue;
-        var dk = distM(nodes[k], base);
-        if (dk >= 20 && dk <= 400) pool.push({ i:k, d:dk, score:dk });
-      }
-    }
-    if (!pool.length) return -1;
-    pool.sort(function(a,b){ return a.score - b.score; });
-    return pool[Math.floor(Math.random()*Math.min(6, pool.length))].i;
+    return pick(20, 400, function(){ return true; });
   }
   function spawnGhosts(){
     var base = S.player || S.home, cfg = MODE_CFG[S.mode];
@@ -1045,7 +1045,7 @@
         S.ghosts.push({
           node:node, path:[], pathAt:0, t:0, pos:{ lat:S.net.nodes[node].lat, lng:S.net.nodes[node].lng },
           speed: spd*(0.9 + Math.random()*0.2),
-          phase: Math.random()*6, swarm:(Math.random()-0.5)*0.35, nearMs:0
+          phase: Math.random()*6, swarm:(Math.random()-0.5)*0.35, nearMs:0, spawnAt:Date.now()
         });
       } else {
         // 降级：路网不可用时才允许自由移动
@@ -1088,7 +1088,8 @@
       var d = distM(g.pos, p);
       nearest = Math.min(nearest, d);
       if (d < 40) warn = true;
-      var step = g.speed*(d < 50 ? 1.12 : 1)*dt;
+      var grace = (now - (g.spawnAt || 0) < 2500) ? 0.35 : 1; // 起跑/重置缓冲，给玩家反应时间
+      var step = g.speed*(d < 50 ? 1.12 : 1)*grace*dt;
       if (!ghostStepOnNet(g, pNode, step, now)){
         // 仅示意地图降级模式才允许直线穿行
         var north = (p.lat - g.pos.lat)*111320;
@@ -1104,7 +1105,7 @@
           g.nearMs = 0; S.lives--; S.catches++;
           var resetNode = pickBehindNode(p, pNode, 120, 200, []);
           if (resetNode >= 0){
-            g.node = resetNode; g.path = []; g.pathAt = 0; g.t = 0;
+            g.node = resetNode; g.path = []; g.pathAt = 0; g.t = 0; g.spawnAt = now;
             g.pos = { lat:S.net.nodes[resetNode].lat, lng:S.net.nodes[resetNode].lng };
           } else {
             var a = Math.random()*2*PI;
